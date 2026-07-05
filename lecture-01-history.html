@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 01 — History &amp; System Overview · Apple II Academy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="logo"><span class="rainbow"><span class="r1">▮</span><span class="r2">▮</span><span class="r3">▮</span><span class="r4">▮</span><span class="r5">▮</span><span class="r6">▮</span></span> APPLE ][ ACADEMY</span>
+    <nav class="main">
+      <a href="index.html">Home</a>
+      <a href="lecture-01-history.html">Lectures</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="diagrams.html">Diagrams</a>
+      <a href="getting-started.html">Getting Started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Lecture 01</p>
+  <h1>History &amp; System Overview</h1>
+  <p class="lede">Before we open the hood, let's understand what the Apple II was, why it mattered,
+  and what the major parts of the machine are. By the end of this lecture you'll be able to name
+  every block in the system diagram and explain what it does.</p>
+
+  <h2>1. A computer for people, not engineers</h2>
+  <p>
+    In 1976, "personal computer" meant a kit: a bag of chips, a soldering iron, and a front panel
+    of toggle switches. Steve Wozniak's Apple I was a step up — a fully assembled board — but you
+    still had to supply your own case, keyboard, power supply, and display.
+  </p>
+  <p>
+    The <strong>Apple II</strong>, introduced in April 1977 at the West Coast Computer Faire,
+    changed the recipe. It came in a friendly plastic case with a built-in keyboard. You plugged
+    it into a television, switched it on, and it was <em>ready</em>: a BASIC interpreter sat in ROM,
+    waiting at a blinking cursor. It had <strong>color graphics</strong> and <strong>sound</strong>
+    when its rivals (the Commodore PET and Tandy TRS-80, launched the same year — together the
+    "1977 trinity") were monochrome and mute.
+  </p>
+  <p>
+    Nearly everything clever in the machine came from Wozniak's obsession with doing more with
+    fewer chips. The floppy disk controller (1978's Disk II) used a handful of chips where rivals
+    used dozens. The video system generated color essentially for free by exploiting quirks of the
+    NTSC television standard. This minimalism is why the Apple II is such a good teaching machine:
+    there is very little hardware, and every piece of it is understandable.
+  </p>
+
+  <h2>2. The family tree</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Model</th><th>Year</th><th>What changed</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Apple II</strong></td><td>1977</td><td>The original: 6502 @ ~1 MHz, 4–48K RAM, Integer BASIC in ROM, cassette storage.</td></tr>
+      <tr><td><strong>Apple II Plus</strong></td><td>1979</td><td>Applesoft BASIC (floating point, by Microsoft) in ROM; typically 48K RAM.</td></tr>
+      <tr><td><strong>Apple IIe</strong></td><td>1983</td><td>Lowercase, 64K standard (expandable to 128K), 80-column support. The best-selling model.</td></tr>
+      <tr><td><strong>Apple IIc</strong></td><td>1984</td><td>Portable, closed design with a built-in disk drive. No slots.</td></tr>
+      <tr><td><strong>Apple IIGS</strong></td><td>1986</td><td>16-bit 65C816 CPU, advanced graphics and Ensoniq sound, while staying II-compatible.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    This course targets the common core shared by all of them — what you'd find on an Apple II
+    Plus or IIe, which is also what every emulator gives you by default.
+  </p>
+
+  <h2>3. What's in the box</h2>
+  <p>Here is the whole machine at block level. Everything in this course lives somewhere on this diagram.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 430" role="img" aria-label="Apple II system block diagram">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#7ddf9a"/>
+        </marker>
+      </defs>
+      <style>
+        .blk { fill: #16211a; stroke: #3f7a4f; stroke-width: 1.5; rx: 6; }
+        .blk-io { fill: #1a1a24; stroke: #6fb8ff; }
+        .blk-mem { fill: #221a10; stroke: #ffb347; }
+        .lbl { fill: #d7e6da; font: 600 14px Menlo, monospace; text-anchor: middle; }
+        .sub { fill: #93a898; font: 11px Menlo, monospace; text-anchor: middle; }
+        .bus { stroke: #7ddf9a; stroke-width: 2; fill: none; }
+        .buslbl { fill: #ffb347; font: 11px Menlo, monospace; text-anchor: middle; }
+      </style>
+
+      <!-- CPU -->
+      <rect class="blk" x="310" y="20" width="140" height="70" rx="6"/>
+      <text class="lbl" x="380" y="50">6502 CPU</text>
+      <text class="sub" x="380" y="70">~1.023 MHz</text>
+
+      <!-- Bus spine -->
+      <line class="bus" x1="380" y1="90" x2="380" y2="150"/>
+      <rect x="60" y="150" width="640" height="26" fill="#0d1410" stroke="#3f7a4f" stroke-width="1.5" rx="4"/>
+      <text class="buslbl" x="380" y="167">ADDRESS BUS (16-bit) + DATA BUS (8-bit)</text>
+
+      <!-- RAM -->
+      <line class="bus" x1="130" y1="176" x2="130" y2="230" marker-end="url(#arr)"/>
+      <rect class="blk blk-mem" x="60" y="230" width="140" height="70" rx="6"/>
+      <text class="lbl" x="130" y="260">RAM</text>
+      <text class="sub" x="130" y="280">4K – 48K</text>
+
+      <!-- ROM -->
+      <line class="bus" x1="300" y1="176" x2="300" y2="230" marker-end="url(#arr)"/>
+      <rect class="blk blk-mem" x="230" y="230" width="140" height="70" rx="6"/>
+      <text class="lbl" x="300" y="255">ROM</text>
+      <text class="sub" x="300" y="272">BASIC + Monitor</text>
+      <text class="sub" x="300" y="288">12K at $D000–$FFFF</text>
+
+      <!-- Video -->
+      <line class="bus" x1="470" y1="176" x2="470" y2="230" marker-end="url(#arr)"/>
+      <rect class="blk blk-io" x="400" y="230" width="140" height="70" rx="6"/>
+      <text class="lbl" x="470" y="255">Video</text>
+      <text class="sub" x="470" y="272">Text / Lo-res / Hi-res</text>
+      <text class="sub" x="470" y="288">→ TV or monitor</text>
+
+      <!-- I/O -->
+      <line class="bus" x1="640" y1="176" x2="640" y2="230" marker-end="url(#arr)"/>
+      <rect class="blk blk-io" x="570" y="230" width="140" height="70" rx="6"/>
+      <text class="lbl" x="640" y="255">Built-in I/O</text>
+      <text class="sub" x="640" y="272">Keyboard · Speaker</text>
+      <text class="sub" x="640" y="288">Paddles · Cassette</text>
+
+      <!-- Slots -->
+      <line class="bus" x1="380" y1="176" x2="380" y2="330"/>
+      <rect class="blk" x="150" y="330" width="460" height="60" rx="6"/>
+      <text class="lbl" x="380" y="355">8 Expansion Slots</text>
+      <text class="sub" x="380" y="375">Disk II controller · printer · 80-column · memory · modem …</text>
+
+      <text class="sub" x="380" y="418">Everything hangs off one shared bus — the CPU reads and writes addresses; hardware responds.</text>
+    </svg>
+    <figcaption><strong>The Apple II at block level.</strong> One 8-bit CPU, memory, video, and I/O all share a single 16-bit address bus. There is no separate "graphics card API" or "sound driver" — you program the hardware by reading and writing memory addresses. Amber blocks are memory, blue blocks are hardware the CPU talks to through the bus.</figcaption>
+  </figure>
+
+  <h3>The cast of characters</h3>
+  <ul>
+    <li><strong>6502 CPU</strong> — an 8-bit processor made by MOS Technology, running at about 1.023&nbsp;MHz. It is the only "brain"; everything else is passive until the CPU touches it. Lecture 02 is all about it.</li>
+    <li><strong>RAM</strong> — from 4K to 48K on the original II. Your programs, your variables, and <em>the screen contents</em> all live here. The video hardware reads the same RAM the CPU writes.</li>
+    <li><strong>ROM</strong> — 12K of permanent memory at the top of the address space holding Applesoft BASIC and the <em>Monitor</em> (a tiny built-in debugger). The machine boots instantly because its "operating system" is already in ROM.</li>
+    <li><strong>Video generator</strong> — scans a region of RAM 60 times a second and turns it into a TV picture. Change a byte in that region and the character on screen changes <em>on the next scan</em>. No drawing API required.</li>
+    <li><strong>Built-in I/O</strong> — a keyboard, a one-bit speaker, game paddle inputs, and cassette ports, each controlled by touching special addresses (Lecture 03).</li>
+    <li><strong>Eight expansion slots</strong> — Woz insisted on them (Steve Jobs wanted two). They made the Apple II an open platform: disk controllers, printer cards, 80-column cards, memory cards, even CP/M co-processor cards.</li>
+  </ul>
+
+  <div class="note"><strong>KEY IDEA:</strong> The Apple II has <em>one</em> mechanism for everything: the CPU reads or writes an address on the bus. If the address belongs to RAM, you get memory. If it belongs to the keyboard, you get the last key pressed. If it belongs to the speaker, the speaker cone clicks. Master the address space and you've mastered the machine.</div>
+
+  <h2>4. Powering on: what actually happens</h2>
+  <p>When you flip the switch on an Apple II Plus:</p>
+  <ol>
+    <li>The 6502 comes out of reset and reads a <em>reset vector</em> — two bytes at addresses <code>$FFFC–$FFFD</code>, which are in ROM. They point to the Monitor's startup code.</li>
+    <li>The Monitor initializes the hardware, clears the screen, and (with no disk controller present) jumps into Applesoft BASIC.</li>
+    <li>BASIC prints its prompt, <code>]</code>, and blinks the cursor. Total elapsed time: well under a second.</li>
+  </ol>
+  <p>If a Disk II controller card is in slot 6, its own small ROM takes over first and boots from the floppy — that's the famous whir-and-clatter of an Apple II starting up.</p>
+
+  <pre class="screen"><code>APPLE ][
+
+]█</code></pre>
+
+  <h2>5. Why the Apple II still matters for learning</h2>
+  <ul>
+    <li><strong>The whole machine fits in your head.</strong> 64K of addresses, one CPU, ~90 instructions. You can know <em>all</em> of it.</li>
+    <li><strong>Nothing is hidden.</strong> No memory protection, no drivers, no OS. When you POKE a byte into screen memory, you are doing exactly what a game did in 1983.</li>
+    <li><strong>Instant feedback.</strong> Power-on to programming prompt in under a second. The distance between an idea and pixels on screen is one line of BASIC.</li>
+    <li><strong>The concepts transfer.</strong> Buses, address decoding, memory-mapped I/O, interrupts, stacks — every modern computer still works this way, just with more layers on top.</li>
+  </ul>
+
+  <div class="try"><strong>TRY IT:</strong> Before the next lecture, follow the first section of <a href="getting-started.html">Getting Started</a> to boot an emulated Apple II in your browser, and type:
+  <pre><code>PRINT "HELLO FROM 1977"</code></pre>
+  You've just executed code from a 12K ROM written before most programmers alive today were born.</div>
+
+  <h2>Check your understanding</h2>
+
+  <div class="quiz-q" data-answer="c">
+    <p class="q-text">Q1. What made the Apple II stand out among the "1977 trinity" of personal computers?</p>
+    <label><input type="radio" name="q1" value="a"> It was the cheapest of the three</label>
+    <label><input type="radio" name="q1" value="b"> It had the fastest CPU</label>
+    <label><input type="radio" name="q1" value="c"> It had color graphics, sound, and expansion slots out of the box</label>
+    <label><input type="radio" name="q1" value="d"> It came with a floppy disk drive as standard</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="b">
+    <p class="q-text">Q2. Where does the Apple II's BASIC interpreter live?</p>
+    <label><input type="radio" name="q2" value="a"> It loads from cassette at power-on</label>
+    <label><input type="radio" name="q2" value="b"> In ROM at the top of the address space</label>
+    <label><input type="radio" name="q2" value="c"> On the Disk II controller card</label>
+    <label><input type="radio" name="q2" value="d"> In battery-backed RAM</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="d">
+    <p class="q-text">Q3. How does the CPU communicate with the keyboard, speaker, and video hardware?</p>
+    <label><input type="radio" name="q3" value="a"> Through a dedicated I/O coprocessor</label>
+    <label><input type="radio" name="q3" value="b"> Through operating system calls</label>
+    <label><input type="radio" name="q3" value="c"> Through a separate serial I/O bus</label>
+    <label><input type="radio" name="q3" value="d"> By reading and writing addresses on the shared memory bus</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="lecture-nav">
+    <a href="index.html">← Home</a>
+    <a href="lecture-02-6502.html">Lecture 02: The 6502 CPU →</a>
+  </div>
+</main>
+
+<footer class="site">
+  APPLE ][ ACADEMY — an educational site about the Apple II family of computers.<br>
+  Not affiliated with Apple Inc. Apple II is a trademark of Apple Inc.
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

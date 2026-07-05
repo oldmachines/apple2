@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apple II Academy — Learn the machine that started it all</title>
+<meta name="description" content="Lectures, exercises and diagrams to learn how the Apple II works — and how to write your own programs for it.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="logo"><span class="rainbow"><span class="r1">▮</span><span class="r2">▮</span><span class="r3">▮</span><span class="r4">▮</span><span class="r5">▮</span><span class="r6">▮</span></span> APPLE ][ ACADEMY</span>
+    <nav class="main">
+      <a href="index.html">Home</a>
+      <a href="lecture-01-history.html">Lectures</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="diagrams.html">Diagrams</a>
+      <a href="getting-started.html">Getting Started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">A course on a legendary machine</p>
+  <h1>Learn the Apple&nbsp;II, inside and out<span class="blink">▊</span></h1>
+
+  <p class="lede">
+    The Apple II (1977) is one of the best machines ever built for <em>learning how computers
+    actually work</em>. One CPU, one memory map you can hold in your head, hardware you talk to
+    by reading and writing bytes — no operating system in the way. This course takes you from
+    “what is a 6502?” to writing your own BASIC and assembly programs that run on real hardware
+    or an emulator.
+  </p>
+
+  <pre class="screen"><code>]LOAD COURSE
+]LIST
+
+10  HOME
+20  PRINT "WELCOME TO APPLE ][ ACADEMY"
+30  PRINT "6 LECTURES. REAL EXERCISES."
+40  PRINT "DIAGRAMS THAT MOVE."
+50  GOTO 10
+
+]RUN█</code></pre>
+
+  <h2>Lectures</h2>
+  <div class="grid">
+    <a class="cardlink" href="lecture-01-history.html"><div class="card">
+      <span class="num">LECTURE 01</span>
+      <h3>History &amp; System Overview</h3>
+      <p>Where the Apple II came from, the family tree from II to IIGS, and a guided tour of what's on the motherboard.</p>
+    </div></a>
+    <a class="cardlink" href="lecture-02-6502.html"><div class="card">
+      <span class="num">LECTURE 02</span>
+      <h3>The 6502 CPU</h3>
+      <p>Registers, the fetch–decode–execute cycle, addressing modes, and why a $25 chip changed the industry.</p>
+    </div></a>
+    <a class="cardlink" href="lecture-03-memory.html"><div class="card">
+      <span class="num">LECTURE 03</span>
+      <h3>Memory Map &amp; Soft Switches</h3>
+      <p>The 64K address space: zero page, screen memory, I/O space, ROM — and how POKE-ing an address flips real hardware.</p>
+    </div></a>
+    <a class="cardlink" href="lecture-04-graphics.html"><div class="card">
+      <span class="num">LECTURE 04</span>
+      <h3>Graphics &amp; Sound</h3>
+      <p>Text, lo-res and hi-res modes, Woz's famous interleaved screen memory, color artifacts, and the one-bit speaker.</p>
+    </div></a>
+    <a class="cardlink" href="lecture-05-basic.html"><div class="card">
+      <span class="num">LECTURE 05</span>
+      <h3>Applesoft BASIC</h3>
+      <p>The language in ROM: variables, loops, graphics commands, PEEK/POKE/CALL, and structuring a real program.</p>
+    </div></a>
+    <a class="cardlink" href="lecture-06-assembly.html"><div class="card">
+      <span class="num">LECTURE 06</span>
+      <h3>6502 Assembly on the Apple II</h3>
+      <p>The Monitor, machine language, calling ROM routines, and writing your first assembly program at $300.</p>
+    </div></a>
+  </div>
+
+  <h2>Practice &amp; reference</h2>
+  <div class="grid">
+    <a class="cardlink" href="exercises.html"><div class="card">
+      <span class="num">PRACTICE</span>
+      <h3>Exercises</h3>
+      <p>Graded exercises for every lecture — from your first PRINT loop to an assembly screen-fill — with hidden solutions and self-check quizzes.</p>
+    </div></a>
+    <a class="cardlink" href="diagrams.html"><div class="card">
+      <span class="num">REFERENCE</span>
+      <h3>Diagram Gallery</h3>
+      <p>Every diagram in one place: static reference charts plus animated, step-through diagrams of the CPU cycle, the bus, and screen memory.</p>
+    </div></a>
+    <a class="cardlink" href="getting-started.html"><div class="card">
+      <span class="num">HANDS ON</span>
+      <h3>Getting Started</h3>
+      <p>Set up an emulator in two minutes, type your first program, then graduate to a modern cross-development toolchain with ca65 and disk images.</p>
+    </div></a>
+  </div>
+
+  <h2>How to use this course</h2>
+  <ol>
+    <li><strong>Set up an emulator first.</strong> Open <a href="getting-started.html">Getting Started</a> and get an Apple II running in your browser — it takes two minutes and every lecture assumes you can type things in and see what happens.</li>
+    <li><strong>Read the lectures in order.</strong> Each one builds on the last: the CPU lecture assumes the overview, the memory lecture assumes the CPU, and so on.</li>
+    <li><strong>Do the exercises.</strong> Reading about POKE is nothing like watching the screen change because you wrote a byte into it. Solutions are hidden behind a click — attempt first.</li>
+    <li><strong>Play with the animated diagrams.</strong> The <a href="diagrams.html">gallery</a> lets you step through a 6502 instruction cycle-by-cycle and watch hi-res screen rows land in memory.</li>
+  </ol>
+
+  <div class="note"><strong>NOTE:</strong> Everything here works in a free emulator. You do not need real hardware — but if you have an Apple II in the attic, every program in this course runs on it unmodified.</div>
+</main>
+
+<footer class="site">
+  APPLE ][ ACADEMY — an educational site about the Apple II family of computers.<br>
+  Not affiliated with Apple Inc. Apple II is a trademark of Apple Inc.
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
