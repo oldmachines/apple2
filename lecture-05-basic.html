@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 05 — Applesoft BASIC · Apple II Academy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="logo"><span class="rainbow"><span class="r1">▮</span><span class="r2">▮</span><span class="r3">▮</span><span class="r4">▮</span><span class="r5">▮</span><span class="r6">▮</span></span> APPLE ][ ACADEMY</span>
+    <nav class="main">
+      <a href="index.html">Home</a>
+      <a href="lecture-01-history.html">Lectures</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="diagrams.html">Diagrams</a>
+      <a href="getting-started.html">Getting Started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Lecture 05</p>
+  <h1>Applesoft BASIC</h1>
+  <p class="lede">Applesoft is the floating-point BASIC burned into every Apple II Plus and later.
+  It's the language the machine speaks the moment you turn it on, and it can reach every corner of
+  the hardware through PEEK, POKE and CALL. This lecture makes you conversant; the exercises make
+  you fluent.</p>
+
+  <h2>1. Immediate mode vs. programs</h2>
+  <p>At the <code>]</code> prompt, anything you type <em>without</em> a line number runs immediately:</p>
+  <pre class="screen"><code>]PRINT 2+2
+4
+
+]PRINT "HELLO"
+HELLO</code></pre>
+  <p>Type a line <em>with</em> a number and it's stored instead. <code>LIST</code> shows the program, <code>RUN</code> executes it from the lowest line number, <code>NEW</code> erases it:</p>
+  <pre class="screen"><code>]10 PRINT "APPLE ][ FOREVER"
+]20 GOTO 10
+]RUN
+APPLE ][ FOREVER
+APPLE ][ FOREVER
+APPLE ][ FOREVER
+...</code></pre>
+  <p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to break out of a running program. Line numbers double as labels for <code>GOTO</code>/<code>GOSUB</code>; the convention is to number by tens so you can insert lines later.</p>
+
+  <h2>2. The core language in one sitting</h2>
+
+  <h3>Variables</h3>
+  <pre><code>10 X = 3.14159        : REM real number
+20 N% = 42            : REM integer (% suffix)
+30 NAME$ = "WOZ"      : REM string ($ suffix)
+40 DIM SCORES(9)      : REM array of 10 reals, indices 0-9</code></pre>
+  <div class="warn"><strong>CAREFUL:</strong> Only the first <em>two characters</em> of a variable name matter — <code>SCORE</code> and <code>SCREEN</code> are the same variable <code>SC</code>. This has ruined many a program. Also avoid names containing reserved words: <code>TOTAL</code> contains <code>TO</code> and won't parse.</div>
+
+  <h3>Decisions and loops</h3>
+  <pre><code>10 INPUT "YOUR AGE? "; A
+20 IF A >= 18 THEN PRINT "WELCOME" : GOTO 50
+30 PRINT "COME BACK IN "; 18 - A; " YEARS"
+40 GOTO 10
+50 FOR I = 1 TO 5
+60 PRINT "ITERATION "; I
+70 NEXT I</code></pre>
+  <p>There is no <code>WHILE</code>, no <code>ELSE</code> block, no procedures with parameters — you build everything from <code>IF … THEN</code>, <code>GOTO</code>, <code>GOSUB … RETURN</code>, and <code>FOR … NEXT</code> (which supports <code>STEP</code>, including negative steps).</p>
+
+  <h3>Subroutines</h3>
+  <pre><code>10 GOSUB 1000 : REM draw title
+20 GOSUB 2000 : REM play game
+30 END
+
+1000 PRINT "*** MY GAME ***" : RETURN
+2000 PRINT "(GAME GOES HERE)" : RETURN</code></pre>
+  <p><code>END</code> before your subroutines matters — otherwise execution falls through into them.</p>
+
+  <h3>Strings and text-screen control</h3>
+  <pre><code>10 HOME                       : REM clear screen, cursor to top
+20 A$ = "APPLE" + " " + "]["  : REM concatenation
+30 PRINT LEN(A$); " "; LEFT$(A$,5); " "; MID$(A$,7,2)
+40 VTAB 12 : HTAB 18          : REM position cursor (1-based!)
+50 PRINT "CENTERED-ISH";
+60 GET K$                     : REM wait for one keypress</code></pre>
+
+  <h3>Useful built-ins</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Function</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>RND(1)</code></td><td>Random real in [0,1). <code>INT(RND(1)*6)+1</code> rolls a die.</td></tr>
+      <tr><td><code>INT(X)</code>, <code>ABS(X)</code>, <code>SGN(X)</code>, <code>SQR(X)</code></td><td>Floor, absolute value, sign, square root</td></tr>
+      <tr><td><code>ASC(A$)</code>, <code>CHR$(N)</code>, <code>STR$(X)</code>, <code>VAL(A$)</code></td><td>Convert between characters, codes, numbers and strings</td></tr>
+      <tr><td><code>SPC(N)</code>, <code>TAB(N)</code></td><td>Spacing inside PRINT</td></tr>
+      <tr><td><code>FRE(0)</code></td><td>Bytes of memory free (also forces garbage collection)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>3. Graphics from BASIC</h2>
+  <pre><code>100 GR                    : REM lo-res mode
+110 FOR C = 0 TO 15
+120 COLOR= C
+130 VLIN 0, 39 AT C * 2   : REM stripe per color
+140 NEXT
+
+200 HGR : HCOLOR= 3       : REM hi-res, white
+210 FOR X = 0 TO 279 STEP 4
+220 HPLOT 140,0 TO X,159  : REM fan of lines
+230 NEXT</code></pre>
+  <p>Lo-res colors 0–15: 0 black, 1 magenta, 2 dark blue, 3 purple, 4 dark green, 5 grey, 6 medium blue, 7 light blue, 8 brown, 9 orange, 10 grey, 11 pink, 12 green, 13 yellow, 14 aqua, 15 white. Hi-res <code>HCOLOR=</code> 0–7: black, green, purple, white, black, orange, blue, white (the two palettes from Lecture 04).</p>
+
+  <h2>4. Reaching the hardware: PEEK, POKE, CALL</h2>
+  <p>This trio is what makes Applesoft feel like a systems language:</p>
+  <pre><code>PRINT PEEK (49200)     : REM read address $C030 (clicks the speaker)
+POKE 1024, 1           : REM write $01 to $0400: inverse 'A' top-left
+CALL 64600             : REM jump to $FC58: the ROM's clear-screen routine
+CALL -151              : REM enter the Monitor (Lecture 06!)</code></pre>
+  <p>Everything from Lecture 03's soft-switch table is available: flip display modes, read the keyboard directly, click the speaker. And <code>CALL</code> lets BASIC hand control to machine-language routines — yours or the ROM's.</p>
+
+  <div class="note"><strong>NOTE:</strong> <code>CALL -151</code> is the most famous number in Apple II lore: −151 = 65536 − 151 = 65385 = $FF69, the Monitor's entry point. Programmers typed it so often it became muscle memory.</div>
+
+  <h2>5. Anatomy of a real program</h2>
+  <p>A complete, runnable mini-game — number guessing with sound and screen formatting. Type it in (or paste it into your emulator):</p>
+  <pre><code>10  REM *** GUESS THE NUMBER ***
+20  HOME
+30  SECRET = INT ( RND (1) * 100) + 1
+40  TRIES = 0
+50  VTAB 2: HTAB 8: PRINT "GUESS MY NUMBER (1-100)"
+60  INPUT "YOUR GUESS? "; G
+70  TRIES = TRIES + 1
+80  IF G = SECRET THEN 200
+90  IF G < SECRET THEN PRINT "TOO LOW"
+100 IF G > SECRET THEN PRINT "TOO HIGH"
+110 FOR I = 1 TO 10: X = PEEK ( - 16336): NEXT : REM click
+120 GOTO 60
+200 PRINT : PRINT "GOT IT IN "; TRIES; " TRIES!"
+210 FOR J = 1 TO 15: FOR I = 1 TO J * 3
+220 X = PEEK ( - 16336)
+230 NEXT : NEXT : REM victory buzz
+240 INPUT "PLAY AGAIN (Y/N)? "; A$
+250 IF A$ = "Y" THEN 20
+260 END</code></pre>
+  <p>Things to notice:</p>
+  <ul>
+    <li>Program structure by line-number bands: setup (10–50), main loop (60–120), win handler (200+).</li>
+    <li>Hardware access mixed freely with logic — the speaker clicks are just PEEKs.</li>
+    <li><code>RND</code>, <code>INPUT</code>, string comparison, screen positioning: most of the language in 26 lines.</li>
+  </ul>
+
+  <h2>6. Saving your work</h2>
+  <p>With DOS 3.3 or ProDOS booted (any disk-image-equipped emulator):</p>
+  <pre><code>SAVE GUESS       : REM write program to disk
+CATALOG          : REM list the disk
+LOAD GUESS       : REM read it back
+RUN GUESS        : REM load and run in one step
+DELETE GUESS</code></pre>
+
+  <h2>Check your understanding</h2>
+
+  <div class="quiz-q" data-answer="b">
+    <p class="q-text">Q1. What's wrong with using the variables <code>SCORE</code> and <code>SCREEN</code> in one program?</p>
+    <label><input type="radio" name="q1" value="a"> Nothing — Applesoft allows long names</label>
+    <label><input type="radio" name="q1" value="b"> Only the first two characters count, so they're both the variable <code>SC</code></label>
+    <label><input type="radio" name="q1" value="c"> <code>SCREEN</code> is a reserved word</label>
+    <label><input type="radio" name="q1" value="d"> Variable names may not exceed four characters</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="c">
+    <p class="q-text">Q2. What does <code>CALL -151</code> do?</p>
+    <label><input type="radio" name="q2" value="a"> Deletes 151 bytes of program</label>
+    <label><input type="radio" name="q2" value="b"> Calls the subroutine at line 151</label>
+    <label><input type="radio" name="q2" value="c"> Jumps to $FF69 in ROM — the Monitor's entry point</label>
+    <label><input type="radio" name="q2" value="d"> Reboots the machine</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="a">
+    <p class="q-text">Q3. Which statement puts an inverse "A" in the screen's top-left corner?</p>
+    <label><input type="radio" name="q3" value="a"> <code>POKE 1024,1</code> — write screen code $01 to $0400</label>
+    <label><input type="radio" name="q3" value="b"> <code>PRINT CHR$(1)</code></label>
+    <label><input type="radio" name="q3" value="c"> <code>POKE 0,65</code></label>
+    <label><input type="radio" name="q3" value="d"> <code>PLOT 0,0</code></label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="lecture-nav">
+    <a href="lecture-04-graphics.html">← Lecture 04: Graphics &amp; Sound</a>
+    <a href="lecture-06-assembly.html">Lecture 06: 6502 Assembly →</a>
+  </div>
+</main>
+
+<footer class="site">
+  APPLE ][ ACADEMY — an educational site about the Apple II family of computers.<br>
+  Not affiliated with Apple Inc. Apple II is a trademark of Apple Inc.
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

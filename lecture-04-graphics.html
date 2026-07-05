@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 04 — Graphics &amp; Sound · Apple II Academy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="logo"><span class="rainbow"><span class="r1">▮</span><span class="r2">▮</span><span class="r3">▮</span><span class="r4">▮</span><span class="r5">▮</span><span class="r6">▮</span></span> APPLE ][ ACADEMY</span>
+    <nav class="main">
+      <a href="index.html">Home</a>
+      <a href="lecture-01-history.html">Lectures</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="diagrams.html">Diagrams</a>
+      <a href="getting-started.html">Getting Started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Lecture 04</p>
+  <h1>Graphics &amp; Sound</h1>
+  <p class="lede">The Apple II draws pictures by letting the video circuit read the same RAM your
+  program writes — and makes sound with a speaker wired to a single bit. Both systems are full of
+  Wozniak's cost-saving tricks, and both are places where the machine's soul lives.</p>
+
+  <h2>1. Three display modes</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Mode</th><th>Resolution</th><th>Colors</th><th>Memory</th><th>BASIC command</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Text</strong></td><td>40 × 24 characters</td><td>1 (green/white)</td><td>$0400–$07FF (1K)</td><td><code>TEXT</code></td></tr>
+      <tr><td><strong>Lo-res</strong></td><td>40 × 48 blocks</td><td>16</td><td>same 1K as text!</td><td><code>GR</code></td></tr>
+      <tr><td><strong>Hi-res</strong></td><td>280 × 192 pixels</td><td>6</td><td>$2000–$3FFF (8K)</td><td><code>HGR</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    Lo-res and text share the same memory: a lo-res "pixel" is just half a character cell, with the
+    byte's low nibble coloring the top block and the high nibble the bottom block. That's why
+    <code>GR</code> costs no extra memory — it's a different way of <em>displaying</em> the same kilobyte.
+  </p>
+
+  <h2>2. The text screen and Woz's weird interleave</h2>
+  <p>
+    You'd expect row 0 of the screen at $0400, row 1 right after it at $0428, and so on. Not on an
+    Apple II. To save a handful of chips in the video counter circuit, Wozniak laid the 24 rows out
+    in an <strong>interleaved</strong> order: each 128-byte block of memory holds three screen rows
+    that are 8 rows apart on screen, plus 8 leftover bytes (the famous "screen holes").
+  </p>
+  <p>The animation shows memory being filled <em>in address order</em> — watch where the rows land on screen:</p>
+
+  <figure class="diagram" id="anim-ilv">
+    <svg viewBox="0 0 760 445" role="img" aria-label="Animated text screen interleave">
+      <style>
+        .t { fill: #d7e6da; font: 12px Menlo, monospace; }
+        .th2 { fill: #33ff66; font: 600 14px Menlo, monospace; text-anchor: middle; }
+        .dim2 { fill: #93a898; font: 11px Menlo, monospace; }
+        .mrow { fill: #0d1410; stroke: #2a4a33; }
+        .srow { fill: #0d1410; stroke: #22301f; }
+        .rowlbl { fill: #93a898; font: 10px Menlo, monospace; text-anchor: end; }
+      </style>
+
+      <text class="th2" x="170" y="30">MEMORY (address order)</text>
+      <text class="th2" x="555" y="30">SCREEN (row order)</text>
+
+      <!-- memory blocks: 8 blocks x (3 rows + hole) => 32 slots of 12px -->
+      <g id="ilv-mem"></g>
+      <!-- screen rows: 24 rows of 14px -->
+      <g id="ilv-scr"></g>
+
+      <text class="dim2" x="40" y="432" id="ilv-note">Each 128-byte block = 3 rows of 40 chars + 8 unused "hole" bytes.</text>
+    </svg>
+    <div class="controls">
+      <button class="ctl" data-act="play">▶ PLAY</button>
+      <button class="ctl" data-act="step">STEP ⏭</button>
+      <button class="ctl" data-act="reset">RESET</button>
+    </div>
+    <p class="anim-status"></p>
+    <figcaption><strong>Animated: how consecutive memory lands on the screen.</strong> Memory is filled top to
+    bottom on the left; each 40-byte chunk lights up its true position on the right. Consecutive chunks are
+    8 screen rows apart — the interleave. Gray slots are the 8-byte screen holes (used as scratch space by
+    peripheral cards, so don't count on them staying yours).</figcaption>
+  </figure>
+
+  <p>The formula, if you ever need to compute a row's base address yourself:</p>
+  <pre><code>address = $0400 + (row MOD 8) × $80 + (row ÷ 8) × $28
+
+row 0  → $0400      row 1  → $0480      row 2  → $0500
+row 8  → $0428      row 9  → $04A8      row 10 → $0528
+row 16 → $0450      row 17 → $04D0      row 18 → $0550</code></pre>
+  <p>The hi-res screen uses the same trick <em>twice over</em> — its 192 rows are interleaved in three nested levels. In practice everyone uses a lookup table of row base addresses, and so will we in Lecture 06.</p>
+
+  <h3>Screen codes: not quite ASCII</h3>
+  <p>Bytes in text memory use <strong>screen codes</strong>, where the top two bits select a display style:</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Byte range</th><th>Style</th><th>Example: letter A</th></tr></thead>
+    <tbody>
+      <tr><td><code>$00–$3F</code></td><td>Inverse (black on green)</td><td><code>$01</code></td></tr>
+      <tr><td><code>$40–$7F</code></td><td>Flashing</td><td><code>$41</code></td></tr>
+      <tr><td><code>$80–$FF</code></td><td>Normal</td><td><code>$C1</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="try"><strong>TRY IT:</strong> <code>POKE 1024,1</code> puts an inverse <code>A</code> in the top-left corner. Now try <code>FOR I = 0 TO 39 : POKE 1024 + I, 65 + I : NEXT</code> — a flashing alphabet across the top row.</div>
+
+  <h2>3. Hi-res: seven pixels and a color bit</h2>
+  <p>
+    Hi-res mode gives 280×192 pixels in 8K. Each byte controls <strong>seven</strong> horizontal
+    pixels (bits 0–6, drawn left to right), and bit 7 — the <strong>palette bit</strong> — selects
+    which pair of colors the byte's pixels can show:
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 720 300" role="img" aria-label="Hi-res byte to pixel mapping">
+      <style>
+        .bit { stroke: #0b0f0c; stroke-width: 2; }
+        .bl { fill: #0b0f0c; font: 600 14px Menlo, monospace; text-anchor: middle; }
+        .bl2 { fill: #d7e6da; font: 600 14px Menlo, monospace; text-anchor: middle; }
+        .cap2 { fill: #93a898; font: 12px Menlo, monospace; }
+        .capm { fill: #93a898; font: 12px Menlo, monospace; text-anchor: middle; }
+      </style>
+
+      <text class="cap2" x="30" y="30">One hi-res byte: value %01011010 with palette bit 0</text>
+
+      <!-- byte bits, bit7 first -->
+      <g>
+        <rect class="bit" x="30"  y="45" width="60" height="44" fill="#444"/>  <text class="bl2" x="60"  y="72">0</text>
+        <rect class="bit" x="90"  y="45" width="60" height="44" fill="#101712"/><text class="bl2" x="120" y="72">1</text>
+        <rect class="bit" x="150" y="45" width="60" height="44" fill="#101712"/><text class="bl2" x="180" y="72">0</text>
+        <rect class="bit" x="210" y="45" width="60" height="44" fill="#101712"/><text class="bl2" x="240" y="72">1</text>
+        <rect class="bit" x="270" y="45" width="60" height="44" fill="#101712"/><text class="bl2" x="300" y="72">1</text>
+        <rect class="bit" x="330" y="45" width="60" height="44" fill="#101712"/><text class="bl2" x="360" y="72">0</text>
+        <rect class="bit" x="390" y="45" width="60" height="44" fill="#101712"/><text class="bl2" x="420" y="72">1</text>
+        <rect class="bit" x="450" y="45" width="60" height="44" fill="#101712"/><text class="bl2" x="480" y="72">0</text>
+      </g>
+      <text class="capm" x="60" y="110">bit 7</text>
+      <text class="capm" x="60" y="126">palette</text>
+      <text class="capm" x="300" y="110">bits 6…0 = seven pixels (bit 0 = leftmost on screen)</text>
+
+      <!-- arrow -->
+      <line x1="300" y1="140" x2="300" y2="165" stroke="#7ddf9a" stroke-width="2"/>
+      <polygon points="293,165 300,178 307,165" fill="#7ddf9a"/>
+
+      <!-- pixels: bit0..bit6 left..right: value %1011010 -> bit0=0,bit1=1,bit2=0,bit3=1,bit4=1,bit5=0,bit6=1 -->
+      <g>
+        <rect class="bit" x="90"  y="190" width="60" height="44" fill="#111"/>
+        <rect class="bit" x="150" y="190" width="60" height="44" fill="#33cf50"/>
+        <rect class="bit" x="210" y="190" width="60" height="44" fill="#111"/>
+        <rect class="bit" x="270" y="190" width="60" height="44" fill="#33cf50"/>
+        <rect class="bit" x="330" y="190" width="60" height="44" fill="#c34df0"/>
+        <rect class="bit" x="390" y="190" width="60" height="44" fill="#111"/>
+        <rect class="bit" x="450" y="190" width="60" height="44" fill="#33cf50"/>
+      </g>
+      <text class="capm" x="300" y="260">On a color monitor: even columns tint purple, odd columns green</text>
+      <text class="capm" x="300" y="280">(palette bit = 1 would give blue / orange instead)</text>
+    </svg>
+    <figcaption><strong>Static: anatomy of a hi-res byte.</strong> Seven pixels per byte — which is why the
+    280-pixel row is 40 bytes wide, and why hi-res coordinates and colors behave so strangely: a pixel's
+    possible colors depend on whether its column is even or odd and on its byte's palette bit. White comes
+    from lighting two adjacent pixels.</figcaption>
+  </figure>
+
+  <p>
+    The colors are an <strong>NTSC artifact</strong>: the Apple II outputs only a black-and-white
+    dot stream, but the dots are timed so a color TV's decoder hallucinates purple, green, blue,
+    and orange from their positions. Color for free — the trick that let a 1977 machine undercut
+    everything else on the market. The cost is the strange rules above, which every Apple II artist
+    simply learned to live with.
+  </p>
+
+  <h2>4. Sound: one bit, infinite cleverness</h2>
+  <p>
+    There is no sound chip. There is a speaker, a flip-flop, and soft switch <code>$C030</code>:
+    every access flips the cone in or out. Everything you ever heard an Apple II do — music,
+    speech synthesis in <em>Castle Wolfenstein</em>, four-voice chords — was software toggling
+    that one bit with cycle-accurate timing.
+  </p>
+  <pre><code>; a square-wave tone in assembly: toggle, waste time, repeat
+TONE    LDA $C030      ; click
+        LDX #$60       ; pitch = delay length
+DELAY   DEX
+        BNE DELAY
+        JMP TONE       ; (Ctrl+Reset to stop!)</code></pre>
+  <p>
+    From BASIC you only get clicks and buzzes (<code>PEEK(-16336)</code> in a loop) because BASIC
+    is too slow to toggle at audio frequencies with precision — a first taste of why Lecture 06 exists.
+  </p>
+
+  <h2>5. Choosing a mode from BASIC</h2>
+  <pre><code>TEXT          : REM 40x24 text
+GR            : REM lo-res 40x40 + 4 text lines
+COLOR= 9      : REM orange
+PLOT 20,20    : REM one block
+HLIN 0,39 AT 10  : REM horizontal line
+VLIN 0,39 AT 5   : REM vertical line
+
+HGR           : REM hi-res page 1, mixed with text
+HCOLOR= 3     : REM white
+HPLOT 0,0 TO 279,159   : REM a diagonal line</code></pre>
+
+  <h2>Check your understanding</h2>
+
+  <div class="quiz-q" data-answer="c">
+    <p class="q-text">Q1. Why are the Apple II's screen rows interleaved in memory?</p>
+    <label><input type="radio" name="q1" value="a"> To make scrolling faster</label>
+    <label><input type="radio" name="q1" value="b"> A bug in the original ROM that became a standard</label>
+    <label><input type="radio" name="q1" value="c"> It let Wozniak build the video address counter with fewer chips</label>
+    <label><input type="radio" name="q1" value="d"> To leave room for color information between rows</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="b">
+    <p class="q-text">Q2. How many pixels does one hi-res byte control, and what does bit 7 do?</p>
+    <label><input type="radio" name="q2" value="a"> 8 pixels; bit 7 is the leftmost pixel</label>
+    <label><input type="radio" name="q2" value="b"> 7 pixels; bit 7 selects the color palette for the byte</label>
+    <label><input type="radio" name="q2" value="c"> 4 pixels; bit 7 selects hi-res page 2</label>
+    <label><input type="radio" name="q2" value="d"> 7 pixels; bit 7 enables flashing</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="d">
+    <p class="q-text">Q3. How does an Apple II play a musical note?</p>
+    <label><input type="radio" name="q3" value="a"> By writing the frequency to the sound chip at $C030</label>
+    <label><input type="radio" name="q3" value="b"> By streaming samples to a DAC</label>
+    <label><input type="radio" name="q3" value="c"> It can only beep at one fixed pitch</label>
+    <label><input type="radio" name="q3" value="d"> Software toggles the speaker bit at the note's frequency with timed loops</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="lecture-nav">
+    <a href="lecture-03-memory.html">← Lecture 03: Memory Map</a>
+    <a href="lecture-05-basic.html">Lecture 05: Applesoft BASIC →</a>
+  </div>
+</main>
+
+<footer class="site">
+  APPLE ][ ACADEMY — an educational site about the Apple II family of computers.<br>
+  Not affiliated with Apple Inc. Apple II is a trademark of Apple Inc.
+</footer>
+
+<script src="site.js"></script>
+<script>
+/* ---- Text screen interleave animation ---- */
+(function () {
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var memG = $id("ilv-mem"), scrG = $id("ilv-scr");
+  if (!memG) return;
+
+  var ROW_COLORS = ["#33ff66", "#ffb347", "#6fb8ff", "#d38aff", "#ff8a5c", "#7ddf9a", "#ffd27a", "#e06fae"];
+
+  function el(tag, attrs, text) {
+    var e = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  // memory column: 8 blocks, each = 3 chunk slots + 1 hole slot (height 10, gap 1)
+  // slot index s in 0..31; y = 48 + s*11 ; block b = floor(s/4)
+  var memSlots = [];
+  for (var s = 0; s < 32; s++) {
+    var b = Math.floor(s / 4), part = s % 4;
+    var y = 48 + s * 11;
+    var isHole = part === 3;
+    var rect = el("rect", { class: "mrow", x: 90, y: y, width: 160, height: 10, id: "ilv-m-" + s });
+    memG.appendChild(rect);
+    var off = b * 0x80 + part * 0x28;
+    var lbl = isHole ? "hole" : "$" + (0x400 + off).toString(16).toUpperCase();
+    memG.appendChild(el("text", { class: "rowlbl", x: 84, y: y + 9 }, lbl));
+    memSlots.push({ rect: rect, hole: isHole, block: b, part: part });
+  }
+
+  // screen: 24 rows, height 14, gap 1 => 360px tall from y=48
+  var scrRows = [];
+  for (var r = 0; r < 24; r++) {
+    var ry = 48 + r * 15;
+    var rr = el("rect", { class: "srow", x: 380, y: ry, width: 350, height: 13, id: "ilv-s-" + r });
+    scrG.appendChild(rr);
+    scrG.appendChild(el("text", { class: "rowlbl", x: 374, y: ry + 11 }, "row " + r));
+    scrRows.push(rr);
+  }
+
+  var steps = [];
+  memSlots.forEach(function (slot, s) {
+    if (slot.hole) {
+      steps.push({
+        desc: "…then 8 unused 'screen hole' bytes before the next block.",
+        apply: function () { slot.rect.style.fill = "#444"; }
+      });
+    } else {
+      var row = slot.part * 8 + slot.block;   // part 0 -> rows 0-7 block index, etc.
+      var color = ROW_COLORS[slot.block];
+      steps.push({
+        desc: "Next 40 bytes → screen row " + row + " (" + (slot.part === 0 ? "top" : slot.part === 1 ? "middle" : "bottom") + " third).",
+        apply: function () {
+          slot.rect.style.fill = color;
+          scrRows[row].style.fill = color;
+          scrRows[row].style.opacity = "0.85";
+        }
+      });
+    }
+  });
+
+  registerAnim("anim-ilv", steps, {
+    interval: 450,
+    reset: function () {
+      memSlots.forEach(function (sl) { sl.rect.style.fill = ""; });
+      scrRows.forEach(function (rr) { rr.style.fill = ""; rr.style.opacity = "1"; });
+    }
+  });
+})();
+</script>
+</body>
+</html>

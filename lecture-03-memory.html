@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 03 — Memory Map &amp; Soft Switches · Apple II Academy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="logo"><span class="rainbow"><span class="r1">▮</span><span class="r2">▮</span><span class="r3">▮</span><span class="r4">▮</span><span class="r5">▮</span><span class="r6">▮</span></span> APPLE ][ ACADEMY</span>
+    <nav class="main">
+      <a href="index.html">Home</a>
+      <a href="lecture-01-history.html">Lectures</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="diagrams.html">Diagrams</a>
+      <a href="getting-started.html">Getting Started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Lecture 03</p>
+  <h1>Memory Map &amp; Soft Switches</h1>
+  <p class="lede">The 6502's sixteen address lines give it 65,536 addresses — the famous 64K.
+  The genius of the Apple II is how that space is carved up: RAM, screen, I/O hardware, and ROM
+  all live at fixed, documented addresses. Learn this map and you can make the machine do
+  anything from one line of BASIC.</p>
+
+  <h2>1. The map</h2>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 700 560" role="img" aria-label="Apple II memory map">
+      <style>
+        .seg { stroke: #0b0f0c; stroke-width: 2; }
+        .addr { fill: #ffb347; font: 12px Menlo, monospace; text-anchor: end; }
+        .segl { fill: #0b0f0c; font: 600 13px Menlo, monospace; text-anchor: middle; }
+        .segl2 { fill: #d7e6da; font: 600 13px Menlo, monospace; text-anchor: middle; }
+        .desc { fill: #93a898; font: 12px Menlo, monospace; }
+      </style>
+
+      <!-- column x=120..420; $0000 bottom, $FFFF top; not to scale (small regions expanded) -->
+
+      <!-- ROM D000-FFFF -->
+      <rect class="seg" x="120" y="20" width="300" height="70" fill="#ff8a5c"/>
+      <text class="addr" x="110" y="32">$FFFF</text>
+      <text class="segl" x="270" y="50">ROM — 12K</text>
+      <text class="segl" x="270" y="68" font-size="11">Applesoft BASIC + Monitor</text>
+      <text class="desc" x="435" y="50">Permanent. The reset vector at</text>
+      <text class="desc" x="435" y="66">$FFFC points into the Monitor.</text>
+
+      <!-- Expansion ROM C800 -->
+      <rect class="seg" x="120" y="90" width="300" height="28" fill="#d38aff"/>
+      <text class="addr" x="110" y="100">$CFFF</text>
+      <text class="segl" x="270" y="109" font-size="11">$C800 expansion ROM (shared)</text>
+
+      <!-- Slot ROMs C100 -->
+      <rect class="seg" x="120" y="118" width="300" height="28" fill="#b06fe0"/>
+      <text class="addr" x="110" y="128">$C7FF</text>
+      <text class="segl" x="270" y="137" font-size="11">slot ROMs (slot n at $Cn00)</text>
+
+      <!-- I/O C000 -->
+      <rect class="seg" x="120" y="146" width="300" height="34" fill="#6fb8ff"/>
+      <text class="addr" x="110" y="156">$C0FF</text>
+      <text class="addr" x="110" y="178">$C000</text>
+      <text class="segl" x="270" y="168">I/O — SOFT SWITCHES</text>
+      <text class="desc" x="435" y="160">Keyboard, speaker, graphics</text>
+      <text class="desc" x="435" y="176">modes, paddles. Not memory!</text>
+
+      <!-- Free RAM 6000-BFFF -->
+      <rect class="seg" x="120" y="180" width="300" height="90" fill="#2f5c3c"/>
+      <text class="addr" x="110" y="192">$BFFF</text>
+      <text class="segl2" x="270" y="222">Free RAM</text>
+      <text class="segl2" x="270" y="240" font-size="11">(top used by DOS if booted from disk)</text>
+
+      <!-- Hires page 2 -->
+      <rect class="seg" x="120" y="270" width="300" height="40" fill="#1d7a3f"/>
+      <text class="addr" x="110" y="282">$5FFF</text>
+      <text class="segl2" x="270" y="294">HI-RES PAGE 2 (8K)</text>
+
+      <!-- Hires page 1 -->
+      <rect class="seg" x="120" y="310" width="300" height="40" fill="#22a552"/>
+      <text class="addr" x="110" y="322">$3FFF</text>
+      <text class="addr" x="110" y="348">$2000</text>
+      <text class="segl" x="270" y="334">HI-RES PAGE 1 (8K)</text>
+
+      <!-- Free RAM 0C00-1FFF -->
+      <rect class="seg" x="120" y="350" width="300" height="46" fill="#2f5c3c"/>
+      <text class="segl2" x="270" y="378" font-size="12">Free RAM — BASIC loads at $0801</text>
+
+      <!-- Text page 2 -->
+      <rect class="seg" x="120" y="396" width="300" height="26" fill="#1d7a3f"/>
+      <text class="addr" x="110" y="408">$0BFF</text>
+      <text class="segl2" x="270" y="414" font-size="11">TEXT/LO-RES PAGE 2 ($0800–$0BFF)</text>
+
+      <!-- Text page 1 -->
+      <rect class="seg" x="120" y="422" width="300" height="26" fill="#22a552"/>
+      <text class="addr" x="110" y="434">$07FF</text>
+      <text class="segl" x="270" y="440" font-size="11">TEXT/LO-RES PAGE 1 ($0400–$07FF)</text>
+      <text class="desc" x="435" y="436">← what you see on screen</text>
+
+      <!-- 0200-03FF -->
+      <rect class="seg" x="120" y="448" width="300" height="26" fill="#2f5c3c"/>
+      <text class="addr" x="110" y="460">$03FF</text>
+      <text class="segl2" x="270" y="466" font-size="11">$0200 buffer · FREE AT $0300–$03CF</text>
+
+      <!-- Stack -->
+      <rect class="seg" x="120" y="474" width="300" height="26" fill="#ffb347"/>
+      <text class="addr" x="110" y="486">$01FF</text>
+      <text class="segl" x="270" y="492" font-size="11">STACK ($0100–$01FF)</text>
+
+      <!-- Zero page -->
+      <rect class="seg" x="120" y="500" width="300" height="26" fill="#ffd27a"/>
+      <text class="addr" x="110" y="512">$00FF</text>
+      <text class="addr" x="110" y="524">$0000</text>
+      <text class="segl" x="270" y="518" font-size="11">ZERO PAGE ($0000–$00FF)</text>
+      <text class="desc" x="435" y="492">JSR/RTS return addresses</text>
+      <text class="desc" x="435" y="518">Fast 1-byte addressing;</text>
+      <text class="desc" x="435" y="532">heavily used by BASIC/DOS</text>
+
+      <text class="desc" x="120" y="552">Not to scale — small but important regions are enlarged. Green = RAM, blue = I/O, orange/purple = ROM.</text>
+    </svg>
+    <figcaption><strong>The Apple II address space, $0000 (bottom) to $FFFF (top).</strong> A 48K machine has RAM
+    from $0000 to $BFFF; the last 16K is I/O space and ROM. The bright green regions are RAM that the video
+    hardware also reads — write there and you're drawing on the screen.</figcaption>
+  </figure>
+
+  <h3>Regions worth memorizing</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Range</th><th>Name</th><th>Why you care</th></tr></thead>
+    <tbody>
+      <tr><td><code>$0000–$00FF</code></td><td>Zero page</td><td>Instructions addressing it are shorter and faster. BASIC and DOS claim most of it; a few locations are free for your programs.</td></tr>
+      <tr><td><code>$0100–$01FF</code></td><td>Stack</td><td>Fixed home of the 6502 stack. Don't put data here.</td></tr>
+      <tr><td><code>$0300–$03CF</code></td><td>Free page 3</td><td>Traditional scratch area for small machine-language routines — nothing in the system uses it. Your first assembly program goes here.</td></tr>
+      <tr><td><code>$0400–$07FF</code></td><td>Text page 1</td><td>The visible 40×24 text screen. POKE here and characters appear.</td></tr>
+      <tr><td><code>$0801…</code></td><td>BASIC program</td><td>Where Applesoft stores your program text, growing upward; variables above that.</td></tr>
+      <tr><td><code>$2000–$3FFF</code></td><td>Hi-res page 1</td><td>The 280×192 graphics screen — 8K of pixels.</td></tr>
+      <tr><td><code>$C000–$C0FF</code></td><td>Soft switches</td><td>The hardware control panel. This lecture's main event.</td></tr>
+      <tr><td><code>$D000–$FFFF</code></td><td>ROM</td><td>Applesoft BASIC and the Monitor. Full of useful routines you can call (Lecture 06).</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>2. Memory-mapped I/O: the big idea</h2>
+  <p>
+    The 6502 has no special "input/output" instructions. Instead, the Apple II's address-decoding
+    logic routes certain addresses to hardware rather than to memory chips. Reading or writing
+    those addresses <em>does things</em>:
+  </p>
+  <ul>
+    <li><strong>Read <code>$C000</code></strong> → you get the last key pressed (plus a "new key" flag in bit 7).</li>
+    <li><strong>Touch <code>$C010</code></strong> → clears that flag so you can detect the <em>next</em> key.</li>
+    <li><strong>Touch <code>$C030</code></strong> → the speaker cone pops in or out. Toggle it fast enough and you get a tone.</li>
+    <li><strong>Touch <code>$C050</code>/<code>$C051</code></strong> → the display switches to graphics / back to text.</li>
+  </ul>
+  <p>
+    These are called <strong>soft switches</strong>: switches you flip with software. For most of
+    them the <em>value</em> you write is irrelevant — the mere act of accessing the address flips
+    the switch.
+  </p>
+
+  <figure class="diagram" id="anim-io">
+    <svg viewBox="0 0 760 330" role="img" aria-label="Animated memory-mapped I/O demonstration">
+      <style>
+        .box { fill: #16211a; stroke: #3f7a4f; stroke-width: 1.5; }
+        .t { fill: #d7e6da; font: 13px Menlo, monospace; }
+        .th { fill: #33ff66; font: 600 14px Menlo, monospace; text-anchor: middle; }
+        .val { fill: #ffb347; font: 600 14px Menlo, monospace; text-anchor: middle; }
+        .dim { fill: #93a898; font: 11px Menlo, monospace; }
+      </style>
+
+      <!-- CPU -->
+      <rect class="box" x="40" y="60" width="180" height="120" rx="8"/>
+      <text class="th" x="130" y="88">6502 CPU</text>
+      <text class="t" x="60" y="120">A = <tspan id="io-a" fill="#ffb347">$00</tspan></text>
+      <text class="t" id="io-cpu-op" x="60" y="150" fill="#7ddf9a"></text>
+
+      <!-- Address decoder -->
+      <rect class="box" x="290" y="60" width="180" height="120" rx="8"/>
+      <text class="th" x="380" y="88">Address decoder</text>
+      <text class="dim" x="308" y="112">$0000–$BFFF → RAM</text>
+      <text class="dim" x="308" y="130">$C000–$C0FF → hardware</text>
+      <text class="dim" x="308" y="148">$D000–$FFFF → ROM</text>
+      <text class="t" id="io-decode" x="308" y="170" fill="#ffb347"></text>
+
+      <!-- Bus CPU->decoder -->
+      <g id="io-bus1" opacity="0">
+        <line x1="220" y1="110" x2="280" y2="110" stroke="#ffb347" stroke-width="3"/>
+        <polygon points="280,103 292,110 280,117" fill="#ffb347"/>
+        <text class="val" id="io-bus1-l" x="252" y="98">$C000</text>
+      </g>
+
+      <!-- Keyboard -->
+      <rect class="box" x="540" y="20" width="180" height="80" rx="8"/>
+      <text class="th" x="630" y="46">Keyboard</text>
+      <text class="t" x="558" y="74">latch: <tspan id="io-key" fill="#ffb347">$C1 ('A')</tspan></text>
+
+      <!-- Speaker -->
+      <g id="io-speaker">
+        <rect class="box" x="540" y="120" width="180" height="80" rx="8"/>
+        <text class="th" x="630" y="146">Speaker</text>
+        <g id="io-cone">
+          <polygon points="590,158 610,158 630,148 630,192 610,182 590,182" fill="#93a898"/>
+          <path id="io-wave" d="M640,170 q8,-12 16,0 q8,12 16,0" stroke="#33ff66" stroke-width="2" fill="none" opacity="0"/>
+        </g>
+      </g>
+
+      <!-- Bus decoder->device -->
+      <g id="io-bus2" opacity="0">
+        <line id="io-bus2-line" x1="470" y1="90" x2="530" y2="60" stroke="#6fb8ff" stroke-width="3"/>
+        <polygon id="io-bus2-head" points="530,53 542,60 530,67" fill="#6fb8ff"/>
+      </g>
+
+      <!-- Reply bus -->
+      <g id="io-bus3" opacity="0">
+        <path d="M540,50 C 380,10 220,40 140,55" stroke="#33ff66" stroke-width="2.5" fill="none"/>
+        <polygon points="146,48 132,57 150,62" fill="#33ff66"/>
+        <text class="val" id="io-bus3-l" x="350" y="24" fill="#33ff66">$C1</text>
+      </g>
+
+      <text class="dim" x="40" y="250" id="io-caption">Two bus transactions: read the keyboard at $C000, then click the speaker at $C030.</text>
+      <text class="dim" x="40" y="272">BASIC equivalent:  K = PEEK (-16384) : POKE -16336,0</text>
+      <text class="dim" x="40" y="294">(negative numbers are how Applesoft writes addresses ≥ $8000: -16384 = $C000, -16336 = $C030)</text>
+    </svg>
+    <div class="controls">
+      <button class="ctl" data-act="play">▶ PLAY</button>
+      <button class="ctl" data-act="step">STEP ⏭</button>
+      <button class="ctl" data-act="reset">RESET</button>
+    </div>
+    <p class="anim-status"></p>
+    <figcaption><strong>Animated: memory-mapped I/O.</strong> The CPU issues ordinary memory reads;
+    the address decoder notices the address is in $C0xx and routes it to hardware instead of RAM.
+    The keyboard answers with a byte; the speaker just moves.</figcaption>
+  </figure>
+
+  <h2>3. The soft-switch cheat sheet</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Address</th><th>PEEK/POKE from BASIC</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td><code>$C000</code></td><td><code>PEEK(-16384)</code></td><td>Read keyboard: value ≥ 128 means a new key is waiting (subtract 128 for the ASCII code)</td></tr>
+      <tr><td><code>$C010</code></td><td><code>POKE -16368,0</code></td><td>Clear the keyboard strobe (acknowledge the key)</td></tr>
+      <tr><td><code>$C030</code></td><td><code>X = PEEK(-16336)</code></td><td>Toggle the speaker once (a click)</td></tr>
+      <tr><td><code>$C050</code></td><td><code>POKE -16304,0</code></td><td>Display graphics instead of text</td></tr>
+      <tr><td><code>$C051</code></td><td><code>POKE -16303,0</code></td><td>Display text</td></tr>
+      <tr><td><code>$C052</code></td><td><code>POKE -16302,0</code></td><td>Full-screen graphics (no text window)</td></tr>
+      <tr><td><code>$C053</code></td><td><code>POKE -16301,0</code></td><td>Mixed: graphics with 4 text lines at the bottom</td></tr>
+      <tr><td><code>$C054</code></td><td><code>POKE -16300,0</code></td><td>Show page 1</td></tr>
+      <tr><td><code>$C055</code></td><td><code>POKE -16299,0</code></td><td>Show page 2 (the key to flicker-free animation)</td></tr>
+      <tr><td><code>$C056</code></td><td><code>POKE -16298,0</code></td><td>Lo-res graphics mode</td></tr>
+      <tr><td><code>$C057</code></td><td><code>POKE -16297,0</code></td><td>Hi-res graphics mode</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="try"><strong>TRY IT:</strong> In your emulator, type this one-liner and press Return — you'll hear a buzz built from 200 individual speaker clicks:
+  <pre><code>FOR I = 1 TO 200 : X = PEEK (-16336) : NEXT</code></pre>
+  Then flip the display to graphics and back without drawing anything:
+  <pre><code>POKE -16304,0 : FOR I = 1 TO 1000 : NEXT : POKE -16303,0</code></pre></div>
+
+  <div class="warn"><strong>CAREFUL:</strong> PEEK and POKE take <em>decimal</em> addresses, and Applesoft treats addresses above 32767 as negative numbers (address − 65536). That's why $C030 = 49200 appears as −16336. Both forms work: <code>PEEK(49200)</code> and <code>PEEK(-16336)</code> touch the same switch.</div>
+
+  <h2>4. Pages: why the screen has two of everything</h2>
+  <p>
+    Notice the map has <em>two</em> text pages and <em>two</em> hi-res pages. The soft switches
+    at <code>$C054/$C055</code> select which one the video hardware displays. This enables
+    <strong>double buffering</strong>, the same technique every modern game engine uses: draw the
+    next frame on the hidden page, then flip the switch. The eye never sees a half-drawn frame.
+    You'll use this in the graphics exercises.
+  </p>
+
+  <h2>Check your understanding</h2>
+
+  <div class="quiz-q" data-answer="b">
+    <p class="q-text">Q1. What happens when the CPU reads address $C030?</p>
+    <label><input type="radio" name="q1" value="a"> It reads a byte of RAM reserved for the speaker driver</label>
+    <label><input type="radio" name="q1" value="b"> The address decoder routes the access to the speaker circuit, which toggles the cone</label>
+    <label><input type="radio" name="q1" value="c"> The ROM plays a beep routine</label>
+    <label><input type="radio" name="q1" value="d"> Nothing — $C030 is write-only</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="d">
+    <p class="q-text">Q2. Where would you POKE a byte to make a character appear on screen?</p>
+    <label><input type="radio" name="q2" value="a"> Anywhere in zero page</label>
+    <label><input type="radio" name="q2" value="b"> $C000–$C0FF</label>
+    <label><input type="radio" name="q2" value="c"> $D000 and up</label>
+    <label><input type="radio" name="q2" value="d"> $0400–$07FF, the text page 1 area</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="a">
+    <p class="q-text">Q3. Why is $0300 the traditional home for a beginner's machine-language routine?</p>
+    <label><input type="radio" name="q3" value="a"> Page 3 is unused by BASIC, DOS, and the system — it's free scratch space</label>
+    <label><input type="radio" name="q3" value="b"> It's the fastest RAM in the machine</label>
+    <label><input type="radio" name="q3" value="c"> The reset vector points there</label>
+    <label><input type="radio" name="q3" value="d"> It's inside the ROM area, so code there can't be overwritten</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="lecture-nav">
+    <a href="lecture-02-6502.html">← Lecture 02: The 6502 CPU</a>
+    <a href="lecture-04-graphics.html">Lecture 04: Graphics &amp; Sound →</a>
+  </div>
+</main>
+
+<footer class="site">
+  APPLE ][ ACADEMY — an educational site about the Apple II family of computers.<br>
+  Not affiliated with Apple Inc. Apple II is a trademark of Apple Inc.
+</footer>
+
+<script src="site.js"></script>
+<script>
+/* ---- Memory-mapped I/O animation ---- */
+(function () {
+  function busTo(target) {
+    var line = $id("io-bus2-line"), head = $id("io-bus2-head");
+    if (target === "kbd") {
+      line.setAttribute("x2", "530"); line.setAttribute("y2", "60");
+      head.setAttribute("points", "530,53 542,60 530,67");
+    } else {
+      line.setAttribute("x2", "530"); line.setAttribute("y2", "160");
+      head.setAttribute("points", "530,153 542,160 530,167");
+    }
+  }
+
+  var steps = [
+    { desc: "CPU executes LDA $C000 — an ordinary-looking memory read.",
+      apply: function () { setText("io-cpu-op", "LDA $C000"); setText("io-bus1-l", "$C000"); show("io-bus1", true); } },
+    { desc: "Decoder: $C000 is in the I/O range → route to the KEYBOARD, not RAM.",
+      apply: function () { show("io-bus1", false); setText("io-decode", "→ keyboard"); busTo("kbd"); show("io-bus2", true); } },
+    { desc: "Keyboard latch answers with $C1 — key 'A', high bit set = new keypress.",
+      apply: function () { show("io-bus2", false); setText("io-bus3-l", "$C1"); show("io-bus3", true); } },
+    { desc: "A ← $C1. The program now knows the user pressed 'A'.",
+      apply: function () { show("io-bus3", false); setText("io-a", "$C1"); setText("io-decode", ""); } },
+    { desc: "Next: LDA $C030 — same kind of read, different address.",
+      apply: function () { setText("io-cpu-op", "LDA $C030"); setText("io-bus1-l", "$C030"); show("io-bus1", true); } },
+    { desc: "Decoder: $C030 → route to the SPEAKER circuit.",
+      apply: function () { show("io-bus1", false); setText("io-decode", "→ speaker"); busTo("spk"); show("io-bus2", true); } },
+    { desc: "CLICK! The cone toggles. The data returned is garbage — nobody cares.",
+      apply: function () {
+        show("io-bus2", false); show("io-wave", true);
+        var c = $id("io-cone"); if (c) c.setAttribute("transform", "translate(6,0)");
+      } },
+    { desc: "Toggle it ~500 times a second and that click becomes a 250 Hz tone.",
+      apply: function () {
+        var c = $id("io-cone"); if (c) c.setAttribute("transform", "translate(0,0)");
+        setText("io-decode", "");
+      } }
+  ];
+
+  registerAnim("anim-io", steps, {
+    interval: 1700,
+    reset: function () {
+      ["io-bus1", "io-bus2", "io-bus3", "io-wave"].forEach(function (id) { show(id, false); });
+      setText("io-a", "$00"); setText("io-cpu-op", ""); setText("io-decode", "");
+      var c = $id("io-cone"); if (c) c.setAttribute("transform", "translate(0,0)");
+    }
+  });
+})();
+</script>
+</body>
+</html>

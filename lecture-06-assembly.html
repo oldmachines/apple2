@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 06 — 6502 Assembly on the Apple II · Apple II Academy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="logo"><span class="rainbow"><span class="r1">▮</span><span class="r2">▮</span><span class="r3">▮</span><span class="r4">▮</span><span class="r5">▮</span><span class="r6">▮</span></span> APPLE ][ ACADEMY</span>
+    <nav class="main">
+      <a href="index.html">Home</a>
+      <a href="lecture-01-history.html">Lectures</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="diagrams.html">Diagrams</a>
+      <a href="getting-started.html">Getting Started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Lecture 06</p>
+  <h1>6502 Assembly on the Apple II</h1>
+  <p class="lede">BASIC is a comfortable living room; assembly is the engine bay. This lecture
+  gets your hands dirty: the built-in Monitor, entering machine code byte by byte, calling ROM
+  routines, and writing programs that run hundreds of times faster than BASIC.</p>
+
+  <h2>1. Meet the Monitor</h2>
+  <p>
+    Every Apple II ships with the <strong>Monitor</strong> — a tiny debugger in ROM. From BASIC, enter it with:
+  </p>
+  <pre class="screen"><code>]CALL -151
+*█</code></pre>
+  <p>The <code>*</code> prompt means you're talking to the Monitor. Its language is terse but powerful:</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>You type</th><th>It does</th></tr></thead>
+    <tbody>
+      <tr><td><code>300</code></td><td>Show the byte at $0300</td></tr>
+      <tr><td><code>300.30F</code></td><td>Show memory from $0300 to $030F</td></tr>
+      <tr><td><code>300: A9 C1</code></td><td><strong>Write</strong> bytes $A9 $C1 starting at $0300</td></tr>
+      <tr><td><code>300G</code></td><td><strong>Go</strong>: execute the code at $0300</td></tr>
+      <tr><td><code>300L</code></td><td><strong>List</strong>: disassemble 20 instructions from $0300</td></tr>
+      <tr><td><code>F800.F8FF</code></td><td>Read the ROM itself — nothing is secret</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> then <kbd>Return</kbd></td><td>Back to BASIC (or <code>3D0G</code> with DOS)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>2. Your first machine-language program</h2>
+  <p>
+    We'll print a letter using a ROM routine. The Monitor ROM contains <code>COUT</code> at
+    <strong>$FDED</strong>: "output the character in A". Character codes want the high bit set,
+    so 'A' is $C1. The program:
+  </p>
+  <pre><code>0300: A9 C1     LDA #$C1     ; A = 'A' (high-bit set)
+0302: 20 ED FD  JSR $FDED    ; call COUT — print it
+0305: 60        RTS          ; return to caller</code></pre>
+  <p>Enter and run it from the Monitor:</p>
+  <pre class="screen"><code>*300: A9 C1 20 ED FD 60
+*300G
+A
+*█</code></pre>
+  <p>
+    Six bytes. You just wrote machine code the way people did in 1978 — and called a subroutine
+    Woz's team wrote into the ROM. From BASIC, the same program runs with <code>CALL 768</code>
+    (768 = $0300).
+  </p>
+
+  <div class="note"><strong>NOTE:</strong> <code>RTS</code> at the end is what makes it a well-behaved subroutine:
+  it returns to whoever called it — the Monitor, or BASIC's CALL. Forget it and the CPU marches on
+  into whatever garbage follows your code.</div>
+
+  <h2>3. The ROM is your standard library</h2>
+  <p>These entry points have been stable since the 1970s — every Apple II programmer knew them by heart:</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Address</th><th>Name</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>$FDED</code></td><td>COUT</td><td>Print character in A (screen code, high bit set)</td></tr>
+      <tr><td><code>$FD0C</code></td><td>RDKEY</td><td>Wait for a keypress, return it in A</td></tr>
+      <tr><td><code>$FC58</code></td><td>HOME</td><td>Clear the text screen, cursor to top-left</td></tr>
+      <tr><td><code>$FDDA</code></td><td>PRBYTE</td><td>Print A as two hex digits</td></tr>
+      <tr><td><code>$FCA8</code></td><td>WAIT</td><td>Delay for a time set by A (bigger = longer)</td></tr>
+      <tr><td><code>$FBDD</code></td><td>BELL1</td><td>Beep the speaker</td></tr>
+      <tr><td><code>$F864</code></td><td>SETCOL</td><td>Set lo-res color from A (low nibble)</td></tr>
+      <tr><td><code>$F800</code></td><td>PLOT</td><td>Lo-res plot: A = row, Y = column</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>4. A real example: HELLO with a loop</h2>
+  <p>Printing a whole string introduces loops, labels, indexed addressing, and flags working together:</p>
+  <pre><code>        ORG $300           ; assemble at $0300
+COUT    EQU $FDED
+
+START   LDX #$00           ; X = string index
+LOOP    LDA MSG,X          ; fetch MSG[X]
+        BEQ DONE           ; byte $00 marks the end → quit
+        JSR COUT           ; print it
+        INX                ; X = X + 1
+        BNE LOOP           ; loop (always taken here)
+DONE    RTS
+
+MSG     HEX C8C5CCCCCF     ; "HELLO" with high bits set
+        HEX 8D00           ; carriage return, terminator</code></pre>
+  <p>Hand-assembled, ready to paste into the Monitor:</p>
+  <pre class="screen"><code>*300: A2 00 BD 0E 03 F0 06 20 ED FD E8 D0 F5 60
+*30E: C8 C5 CC CC CF 8D 00
+*300G
+HELLO
+*█</code></pre>
+  <p>
+    Walk through what the CPU does: <code>LDA MSG,X</code> is the <em>absolute,X</em> addressing
+    mode from Lecture 02 — the table walk. <code>BEQ</code> watches the Z flag, which
+    <code>LDA</code> sets whenever it loads a zero. This load–test–branch pattern is the assembly
+    equivalent of a <code>while</code> loop, and you will write it a thousand times.
+  </p>
+
+  <h2>5. Why bother? Speed.</h2>
+  <p>Filling the whole text screen with a character:</p>
+  <pre><code>BASIC:  10 FOR I = 1024 TO 2039 : POKE I, 42 : NEXT
+        (~4 seconds — you can watch it paint)
+
+ASM:    LDA #$AA        ; screen code for '*'
+        LDX #$00
+FILL    STA $0400,X     ; four STA,X instructions cover
+        STA $0500,X     ;   the whole $0400-$07FF page
+        STA $0600,X
+        STA $0700,X
+        INX
+        BNE FILL        ; 256 iterations
+        RTS
+        (~9 milliseconds — appears instantly)</code></pre>
+  <p>
+    That's a factor of several hundred. Every arcade-style Apple II game, every smooth animation,
+    every music routine is assembly for exactly this reason. (This fill writes 1024 bytes, which
+    includes the 64 screen-hole bytes — harmless for a screen fill, and cheaper than avoiding them.)
+  </p>
+
+  <h2>6. From hand-assembly to real tools</h2>
+  <p>Nobody ships software by typing hex. The upgrade path:</p>
+  <ol>
+    <li><strong>The Monitor's mini-assembler</strong> (present on the IIe/IIc, and on the original II's Integer ROM): type <code>!</code> then mnemonics like <code>300:LDA #$C1</code>, and it assembles in place. Good for experiments.</li>
+    <li><strong>Native assemblers</strong> of the era: Merlin, LISA, the DOS Toolkit assembler — full editors running on the Apple II itself.</li>
+    <li><strong>Cross-development</strong> (the modern way): write source on your PC/Mac in an editor, assemble with <code>ca65</code> or <code>Merlin32</code>, copy onto a disk image, run in an emulator. Fast, comfortable, version-controllable. <a href="getting-started.html">Getting Started</a> walks you through this exact setup.</li>
+  </ol>
+
+  <h2>7. Mixing BASIC and assembly</h2>
+  <p>The classic architecture of a polished Apple II program: BASIC for the top level (menus, logic, file handling), assembly for the hot paths (drawing, sound). The glue:</p>
+  <pre><code>10  REM POKE THE ROUTINE INTO $300 FROM DATA
+20  FOR I = 0 TO 13 : READ B : POKE 768 + I, B : NEXT
+30  DATA 162,0,189,14,3,240,6,32,237,253,232,208,245,96
+40  REM ... POKE THE STRING AT $30E TOO, THEN:
+50  CALL 768</code></pre>
+  <p><code>READ</code>/<code>DATA</code> + <code>POKE</code> + <code>CALL</code>: machine code delivered inside a BASIC listing — exactly how magazines distributed hybrid programs in the 1980s.</p>
+
+  <h2>Check your understanding</h2>
+
+  <div class="quiz-q" data-answer="c">
+    <p class="q-text">Q1. In the Monitor, what does <code>300: A9 C1</code> do?</p>
+    <label><input type="radio" name="q1" value="a"> Runs the code at $0300</label>
+    <label><input type="radio" name="q1" value="b"> Disassembles two instructions</label>
+    <label><input type="radio" name="q1" value="c"> Stores the bytes $A9 and $C1 at $0300 and $0301</label>
+    <label><input type="radio" name="q1" value="d"> Sets a breakpoint at $0300</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="a">
+    <p class="q-text">Q2. Why does the HELLO loop end when <code>LDA MSG,X</code> reads a $00 byte?</p>
+    <label><input type="radio" name="q2" value="a"> Loading zero sets the Z flag, so <code>BEQ DONE</code> branches</label>
+    <label><input type="radio" name="q2" value="b"> $00 is an illegal opcode that stops the CPU</label>
+    <label><input type="radio" name="q2" value="c"> COUT refuses to print $00 and returns an error</label>
+    <label><input type="radio" name="q2" value="d"> The X register overflows at zero</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="b">
+    <p class="q-text">Q3. How does BASIC hand control to a machine-language routine at $0300?</p>
+    <label><input type="radio" name="q3" value="a"> <code>GOTO 768</code></label>
+    <label><input type="radio" name="q3" value="b"> <code>CALL 768</code></label>
+    <label><input type="radio" name="q3" value="c"> <code>PEEK(768)</code></label>
+    <label><input type="radio" name="q3" value="d"> <code>RUN 768</code></label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="lecture-nav">
+    <a href="lecture-05-basic.html">← Lecture 05: Applesoft BASIC</a>
+    <a href="getting-started.html">Next: build your own programs →</a>
+  </div>
+</main>
+
+<footer class="site">
+  APPLE ][ ACADEMY — an educational site about the Apple II family of computers.<br>
+  Not affiliated with Apple Inc. Apple II is a trademark of Apple Inc.
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

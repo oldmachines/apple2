@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 02 — The 6502 CPU · Apple II Academy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="logo"><span class="rainbow"><span class="r1">▮</span><span class="r2">▮</span><span class="r3">▮</span><span class="r4">▮</span><span class="r5">▮</span><span class="r6">▮</span></span> APPLE ][ ACADEMY</span>
+    <nav class="main">
+      <a href="index.html">Home</a>
+      <a href="lecture-01-history.html">Lectures</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="diagrams.html">Diagrams</a>
+      <a href="getting-started.html">Getting Started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Lecture 02</p>
+  <h1>The 6502 CPU</h1>
+  <p class="lede">The MOS Technology 6502 is the heart of the Apple II — and of the Commodore 64,
+  the Atari 2600, the BBC Micro, and the NES. It has just six programmer-visible registers and
+  about 90 instructions, yet it ran a whole generation of computing. This lecture teaches you its
+  mental model; Lecture 06 will make you program it.</p>
+
+  <h2>1. Why the 6502?</h2>
+  <p>
+    In 1975 a capable microprocessor like the Intel 8080 or Motorola 6800 cost around $175.
+    Chuck Peddle's team at MOS Technology launched the 6502 at <strong>$25</strong>. Wozniak,
+    building a computer with his own money, chose it for exactly that reason. The chip was not
+    only cheap: its simple, regular design and clever memory tricks made it surprisingly fast for
+    its clock speed. In the Apple II it runs at about <strong>1.023&nbsp;MHz</strong> — roughly one
+    million clock cycles per second, with typical instructions taking 2–7 cycles.
+  </p>
+
+  <h2>2. The registers — all six of them</h2>
+  <p>
+    A register is a tiny storage cell inside the CPU itself, accessible in a single cycle. The
+    6502 gives the programmer six:
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 720 330" role="img" aria-label="6502 register set">
+      <style>
+        .reg { fill: #16211a; stroke: #3f7a4f; stroke-width: 1.5; }
+        .reg16 { fill: #221a10; stroke: #ffb347; }
+        .rname { fill: #33ff66; font: 600 16px Menlo, monospace; text-anchor: middle; }
+        .rbits { fill: #93a898; font: 11px Menlo, monospace; text-anchor: middle; }
+        .rdesc { fill: #d7e6da; font: 13px Menlo, monospace; }
+        .flag { fill: #101712; stroke: #3f7a4f; }
+        .flagl { fill: #ffb347; font: 600 13px Menlo, monospace; text-anchor: middle; }
+      </style>
+
+      <!-- A -->
+      <rect class="reg" x="20" y="20" width="110" height="44" rx="5"/>
+      <text class="rname" x="75" y="42">A</text>
+      <text class="rbits" x="75" y="58">8 bits</text>
+      <text class="rdesc" x="145" y="48">Accumulator — where arithmetic and logic happen</text>
+
+      <!-- X -->
+      <rect class="reg" x="20" y="74" width="110" height="44" rx="5"/>
+      <text class="rname" x="75" y="96">X</text>
+      <text class="rbits" x="75" y="112">8 bits</text>
+      <text class="rdesc" x="145" y="102">Index register — loop counters, table offsets</text>
+
+      <!-- Y -->
+      <rect class="reg" x="20" y="128" width="110" height="44" rx="5"/>
+      <text class="rname" x="75" y="150">Y</text>
+      <text class="rbits" x="75" y="166">8 bits</text>
+      <text class="rdesc" x="145" y="156">Index register — a second one, for two-pointer work</text>
+
+      <!-- SP -->
+      <rect class="reg" x="20" y="182" width="110" height="44" rx="5"/>
+      <text class="rname" x="75" y="204">SP</text>
+      <text class="rbits" x="75" y="220">8 bits</text>
+      <text class="rdesc" x="145" y="210">Stack pointer — top of the stack in page $01</text>
+
+      <!-- PC -->
+      <rect class="reg reg16" x="20" y="236" width="230" height="44" rx="5"/>
+      <text class="rname" x="135" y="258">PC</text>
+      <text class="rbits" x="135" y="274">16 bits</text>
+      <text class="rdesc" x="265" y="264">Program counter — address of the next instruction</text>
+
+      <!-- P flags -->
+      <text class="rdesc" x="20" y="310">P (status): each bit is a flag —</text>
+      <g>
+        <rect class="flag" x="300" y="292" width="30" height="26"/><text class="flagl" x="315" y="310">N</text>
+        <rect class="flag" x="330" y="292" width="30" height="26"/><text class="flagl" x="345" y="310">V</text>
+        <rect class="flag" x="360" y="292" width="30" height="26"/><text class="flagl" x="375" y="310">–</text>
+        <rect class="flag" x="390" y="292" width="30" height="26"/><text class="flagl" x="405" y="310">B</text>
+        <rect class="flag" x="420" y="292" width="30" height="26"/><text class="flagl" x="435" y="310">D</text>
+        <rect class="flag" x="450" y="292" width="30" height="26"/><text class="flagl" x="465" y="310">I</text>
+        <rect class="flag" x="480" y="292" width="30" height="26"/><text class="flagl" x="495" y="310">Z</text>
+        <rect class="flag" x="510" y="292" width="30" height="26"/><text class="flagl" x="525" y="310">C</text>
+      </g>
+    </svg>
+    <figcaption><strong>The complete 6502 programmer's model.</strong> Three 8-bit data registers (A, X, Y),
+    an 8-bit stack pointer, a 16-bit program counter, and a status byte of flags:
+    <strong>N</strong>egative, o<strong>V</strong>erflow, <strong>B</strong>reak, <strong>D</strong>ecimal,
+    <strong>I</strong>nterrupt-disable, <strong>Z</strong>ero, <strong>C</strong>arry. That's the whole CPU state.</figcaption>
+  </figure>
+
+  <ul>
+    <li><strong>A (accumulator)</strong> — the workhorse. Addition, subtraction, AND/OR/EOR, comparisons: they all happen "through" A. Think of it as the CPU's single pair of hands.</li>
+    <li><strong>X and Y (index registers)</strong> — used to count loops and to index into tables: the instruction <code>LDA $0400,X</code> loads from address $0400 <em>plus whatever is in X</em>.</li>
+    <li><strong>SP (stack pointer)</strong> — points into the fixed stack area ($0100–$01FF). Subroutine calls (<code>JSR</code>) push a return address here; <code>RTS</code> pops it.</li>
+    <li><strong>PC (program counter)</strong> — the only 16-bit register: it holds the address of the next instruction. Jumps and branches work by rewriting the PC.</li>
+    <li><strong>P (status flags)</strong> — updated automatically by most instructions. The <strong>Z</strong>ero and <strong>C</strong>arry flags drive nearly all decision-making: "branch if the result was zero" (<code>BEQ</code>), "branch if carry set" (<code>BCS</code>), and so on.</li>
+  </ul>
+
+  <div class="note"><strong>NOTE:</strong> No multiply. No divide. No floating point. If you want 16-bit arithmetic you build it yourself out of 8-bit adds and the carry flag. This constraint is what makes 6502 programming feel like a puzzle game — and why Applesoft BASIC (Lecture 05) exists: it packages all that arithmetic for you.</div>
+
+  <h2>3. The heartbeat: fetch → decode → execute</h2>
+  <p>
+    Every CPU ever made runs the same eternal loop: <strong>fetch</strong> the next instruction
+    from memory (at the address in PC), <strong>decode</strong> what it means, <strong>execute</strong>
+    it, repeat — about a million times a second on the Apple II.
+  </p>
+  <p>
+    The animation below runs a real two-instruction program exactly the way the 6502 does.
+    The program is:
+  </p>
+<pre><code>0300: A9 42     LDA #$42    ; load the value $42 into A
+0302: 8D 00 04  STA $0400   ; store A into address $0400</code></pre>
+  <p>
+    Address <code>$0400</code> happens to be the first character of the top row of the text screen —
+    so when this program finishes, a flashing <code>B</code> appears in the top-left corner of the
+    display (byte $42 in screen memory means "flashing B"). Two instructions, five bytes, and you've
+    done graphics programming.
+  </p>
+
+  <figure class="diagram" id="anim-fde">
+    <svg viewBox="0 0 760 400" role="img" aria-label="Animated fetch-decode-execute cycle">
+      <style>
+        .box { fill: #16211a; stroke: #3f7a4f; stroke-width: 1.5; }
+        .cell { fill: #0d1410; stroke: #2a4a33; }
+        .t { fill: #d7e6da; font: 13px Menlo, monospace; }
+        .tc { fill: #d7e6da; font: 13px Menlo, monospace; text-anchor: middle; }
+        .th { fill: #33ff66; font: 600 14px Menlo, monospace; text-anchor: middle; }
+        .dim { fill: #93a898; font: 11px Menlo, monospace; }
+        .val { fill: #ffb347; font: 600 14px Menlo, monospace; text-anchor: middle; }
+        .phase { fill: #93a898; font: 600 13px Menlo, monospace; text-anchor: middle; }
+      </style>
+
+      <!-- Phase indicator -->
+      <g>
+        <rect id="ph-fetch" x="180" y="14" width="120" height="30" rx="15" fill="#101712" stroke="#2a4a33"/>
+        <text class="phase" x="240" y="34">FETCH</text>
+        <rect id="ph-decode" x="320" y="14" width="120" height="30" rx="15" fill="#101712" stroke="#2a4a33"/>
+        <text class="phase" x="380" y="34">DECODE</text>
+        <rect id="ph-exec" x="460" y="14" width="120" height="30" rx="15" fill="#101712" stroke="#2a4a33"/>
+        <text class="phase" x="520" y="34">EXECUTE</text>
+      </g>
+
+      <!-- CPU -->
+      <rect class="box" x="40" y="80" width="260" height="230" rx="8"/>
+      <text class="th" x="170" y="105">6502 CPU</text>
+
+      <rect class="cell" id="fde-pc-box" x="70" y="125" width="200" height="34"/>
+      <text class="t" x="80" y="147">PC</text>
+      <text class="val" id="fde-pc" x="200" y="147">$0300</text>
+
+      <rect class="cell" id="fde-ir-box" x="70" y="175" width="200" height="34"/>
+      <text class="t" x="80" y="197">IR</text>
+      <text class="val" id="fde-ir" x="200" y="197">--</text>
+
+      <rect class="cell" id="fde-a-box" x="70" y="225" width="200" height="34"/>
+      <text class="t" x="80" y="247">A</text>
+      <text class="val" id="fde-a" x="200" y="247">$00</text>
+
+      <text class="dim" x="70" y="295">IR = instruction register (internal)</text>
+
+      <!-- Bus arrow -->
+      <g id="fde-bus" opacity="0">
+        <line x1="300" y1="195" x2="430" y2="195" stroke="#ffb347" stroke-width="3"/>
+        <polygon points="430,188 444,195 430,202" fill="#ffb347"/>
+        <text class="val" id="fde-bus-label" x="372" y="182">$A9</text>
+      </g>
+      <g id="fde-bus-w" opacity="0">
+        <line x1="444" y1="255" x2="310" y2="255" stroke="#ff8a5c" stroke-width="3"/>
+        <polygon points="310,248 296,255 310,262" fill="#ff8a5c"/>
+        <text class="val" id="fde-busw-label" x="372" y="242" fill="#ff8a5c">$42</text>
+      </g>
+
+      <!-- Memory -->
+      <rect class="box" x="444" y="80" width="280" height="230" rx="8"/>
+      <text class="th" x="584" y="105">Memory</text>
+
+      <g font-family="Menlo, monospace">
+        <rect class="cell" id="fde-m0" x="470" y="118" width="230" height="24"/>
+        <text class="t" x="480" y="135">$0300</text><text class="tc" id="" x="620" y="135">A9</text>
+        <rect class="cell" id="fde-m1" x="470" y="144" width="230" height="24"/>
+        <text class="t" x="480" y="161">$0301</text><text class="tc" x="620" y="161">42</text>
+        <rect class="cell" id="fde-m2" x="470" y="170" width="230" height="24"/>
+        <text class="t" x="480" y="187">$0302</text><text class="tc" x="620" y="187">8D</text>
+        <rect class="cell" id="fde-m3" x="470" y="196" width="230" height="24"/>
+        <text class="t" x="480" y="213">$0303</text><text class="tc" x="620" y="213">00</text>
+        <rect class="cell" id="fde-m4" x="470" y="222" width="230" height="24"/>
+        <text class="t" x="480" y="239">$0304</text><text class="tc" x="620" y="239">04</text>
+        <rect class="cell" id="fde-m5" x="470" y="258" width="230" height="24"/>
+        <text class="t" x="480" y="275">$0400</text><text class="tc" id="fde-m5v" x="620" y="275">00</text>
+        <text class="dim" x="470" y="300">$0400 = top-left of the text screen</text>
+      </g>
+
+      <!-- Screen -->
+      <rect x="40" y="330" width="684" height="52" rx="6" fill="#030904" stroke="#3f7a4f" stroke-width="1.5"/>
+      <text class="dim" x="52" y="350">TEXT SCREEN, ROW 0:</text>
+      <text id="fde-screen" x="52" y="372" fill="#33ff66" font-family="Menlo, monospace" font-size="16" letter-spacing="4">........................................</text>
+    </svg>
+    <div class="controls">
+      <button class="ctl" data-act="play">▶ PLAY</button>
+      <button class="ctl" data-act="step">STEP ⏭</button>
+      <button class="ctl" data-act="reset">RESET</button>
+    </div>
+    <p class="anim-status"></p>
+    <figcaption><strong>Animated: a real 6502 program, step by step.</strong> Watch the program counter advance,
+    each byte travel over the bus into the CPU, and the final store land in screen memory. Use STEP to move
+    one bus transaction at a time.</figcaption>
+  </figure>
+
+  <h2>4. Instructions and addressing modes</h2>
+  <p>
+    A 6502 instruction is one opcode byte, optionally followed by one or two operand bytes.
+    The same operation (say, "load A") exists in several flavors depending on <em>where the data
+    comes from</em> — these flavors are called <strong>addressing modes</strong>:
+  </p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Mode</th><th>Example</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Immediate</td><td><code>LDA #$42</code></td><td>A ← the literal value $42</td></tr>
+      <tr><td>Zero page</td><td><code>LDA $06</code></td><td>A ← contents of address $0006 (fast: 1-byte address)</td></tr>
+      <tr><td>Absolute</td><td><code>LDA $0400</code></td><td>A ← contents of address $0400</td></tr>
+      <tr><td>Absolute,X</td><td><code>LDA $0400,X</code></td><td>A ← contents of ($0400 + X) — table indexing</td></tr>
+      <tr><td>Indirect indexed</td><td><code>LDA ($06),Y</code></td><td>Read a 16-bit pointer from $06/$07, add Y, load from there</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    The essential instruction families — you will meet all of these in Lecture 06:
+  </p>
+  <ul>
+    <li><strong>Moves:</strong> <code>LDA/LDX/LDY</code> (load), <code>STA/STX/STY</code> (store), <code>TAX/TXA/TAY/TYA</code> (transfer)</li>
+    <li><strong>Arithmetic:</strong> <code>ADC</code> (add with carry), <code>SBC</code> (subtract), <code>INC/DEC/INX/INY/DEX/DEY</code></li>
+    <li><strong>Logic &amp; shifts:</strong> <code>AND, ORA, EOR, ASL, LSR, ROL, ROR</code></li>
+    <li><strong>Compare &amp; branch:</strong> <code>CMP/CPX/CPY</code> then <code>BEQ, BNE, BCC, BCS, BMI, BPL</code></li>
+    <li><strong>Flow:</strong> <code>JMP</code> (goto), <code>JSR/RTS</code> (call/return), <code>BRK</code> (break to Monitor)</li>
+  </ul>
+
+  <h2>5. Cycles: why programmers counted them</h2>
+  <p>
+    Each instruction takes a fixed, documented number of clock cycles: <code>LDA #$42</code> takes 2,
+    <code>STA $0400</code> takes 4, a taken branch takes 3. At 1.023&nbsp;MHz you get about
+    <strong>one million cycles per second</strong> — and a hi-res screen has 7,680 bytes. Redrawing the whole
+    screen even once costs tens of thousands of cycles, so fast Apple II games were won and lost on cycle
+    counting. You'll feel this personally in the exercises when your BASIC ball animation flickers and your
+    assembly version doesn't.
+  </p>
+
+  <h2>Check your understanding</h2>
+
+  <div class="quiz-q" data-answer="b">
+    <p class="q-text">Q1. Which register would you use to walk through a 20-byte table in memory?</p>
+    <label><input type="radio" name="q1" value="a"> The stack pointer</label>
+    <label><input type="radio" name="q1" value="b"> X (or Y), with an indexed addressing mode like <code>LDA table,X</code></label>
+    <label><input type="radio" name="q1" value="c"> The program counter</label>
+    <label><input type="radio" name="q1" value="d"> The status register</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="c">
+    <p class="q-text">Q2. <code>LDA #$05</code> then <code>CMP #$05</code> executes. Which flag makes <code>BEQ</code> branch?</p>
+    <label><input type="radio" name="q2" value="a"> N — negative</label>
+    <label><input type="radio" name="q2" value="b"> C — carry</label>
+    <label><input type="radio" name="q2" value="c"> Z — zero (the compare subtracted equal values)</label>
+    <label><input type="radio" name="q2" value="d"> V — overflow</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="quiz-q" data-answer="a">
+    <p class="q-text">Q3. How many bytes is the instruction <code>STA $0400</code>?</p>
+    <label><input type="radio" name="q3" value="a"> Three: one opcode + a two-byte address</label>
+    <label><input type="radio" name="q3" value="b"> One: the 6502 packs everything into the opcode</label>
+    <label><input type="radio" name="q3" value="c"> Two: opcode + one address byte</label>
+    <label><input type="radio" name="q3" value="d"> Four: opcode + address + checksum</label>
+    <p class="feedback"></p>
+  </div>
+
+  <div class="lecture-nav">
+    <a href="lecture-01-history.html">← Lecture 01: History &amp; Overview</a>
+    <a href="lecture-03-memory.html">Lecture 03: Memory Map →</a>
+  </div>
+</main>
+
+<footer class="site">
+  APPLE ][ ACADEMY — an educational site about the Apple II family of computers.<br>
+  Not affiliated with Apple Inc. Apple II is a trademark of Apple Inc.
+</footer>
+
+<script src="site.js"></script>
+<script>
+/* ---- Fetch/decode/execute animation ---- */
+(function () {
+  var DOTS = "........................................";
+  var CELL_HL = "#2a4a33";
+  var CELL_BG = "#0d1410";
+
+  function phase(name) {
+    ["fetch", "decode", "exec"].forEach(function (p) {
+      var el = $id("ph-" + p);
+      el.setAttribute("fill", p === name ? "#1e3325" : "#101712");
+      el.setAttribute("stroke", p === name ? "#33ff66" : "#2a4a33");
+    });
+  }
+
+  function clearCells() {
+    for (var i = 0; i <= 5; i++) setFill("fde-m" + i, CELL_BG);
+    ["fde-pc-box", "fde-ir-box", "fde-a-box"].forEach(function (id) { setFill(id, CELL_BG); });
+  }
+
+  function bus(label, on) {
+    setText("fde-bus-label", label);
+    show("fde-bus", on);
+  }
+
+  var steps = [
+    { desc: "FETCH: PC=$0300 → memory sends opcode $A9 to the CPU.",
+      apply: function () { phase("fetch"); clearCells(); setFill("fde-m0", CELL_HL); setFill("fde-pc-box", CELL_HL); bus("$A9", true); } },
+    { desc: "Opcode $A9 lands in IR. PC advances to $0301.",
+      apply: function () { clearCells(); bus("", false); setText("fde-ir", "$A9"); setFill("fde-ir-box", CELL_HL); setText("fde-pc", "$0301"); } },
+    { desc: "DECODE: $A9 = LDA immediate — 'load A with the next byte'.",
+      apply: function () { phase("decode"); clearCells(); setFill("fde-ir-box", CELL_HL); } },
+    { desc: "FETCH operand: memory sends $42. PC advances to $0302.",
+      apply: function () { phase("fetch"); clearCells(); setFill("fde-m1", CELL_HL); bus("$42", true); setText("fde-pc", "$0302"); } },
+    { desc: "EXECUTE: A ← $42. First instruction done (2 cycles).",
+      apply: function () { phase("exec"); clearCells(); bus("", false); setText("fde-a", "$42"); setFill("fde-a-box", CELL_HL); } },
+    { desc: "FETCH: PC=$0302 → opcode $8D. PC advances to $0303.",
+      apply: function () { phase("fetch"); clearCells(); setFill("fde-m2", CELL_HL); bus("$8D", true); setText("fde-ir", "$8D"); setText("fde-pc", "$0303"); } },
+    { desc: "DECODE: $8D = STA absolute — 'store A at a 16-bit address'.",
+      apply: function () { phase("decode"); clearCells(); bus("", false); setFill("fde-ir-box", CELL_HL); } },
+    { desc: "FETCH address, low byte first: $00 then $04 → target $0400. PC=$0305.",
+      apply: function () { phase("fetch"); clearCells(); setFill("fde-m3", CELL_HL); setFill("fde-m4", CELL_HL); bus("$00 $04", true); setText("fde-pc", "$0305"); } },
+    { desc: "EXECUTE: A ($42) is written onto the bus to address $0400.",
+      apply: function () { phase("exec"); clearCells(); bus("", false); show("fde-bus-w", true); setFill("fde-a-box", CELL_HL); setFill("fde-m5", CELL_HL); } },
+    { desc: "$0400 now holds $42 — the video scan shows a flashing B, top-left.",
+      apply: function () { clearCells(); show("fde-bus-w", false); setText("fde-m5v", "42"); setFill("fde-m5", CELL_HL);
+        setText("fde-screen", "B" + DOTS.slice(1)); } }
+  ];
+
+  registerAnim("anim-fde", steps, {
+    interval: 1600,
+    reset: function () {
+      phase("");
+      clearCells();
+      show("fde-bus", false); show("fde-bus-w", false);
+      setText("fde-pc", "$0300"); setText("fde-ir", "--"); setText("fde-a", "$00");
+      setText("fde-m5v", "00");
+      setText("fde-screen", DOTS);
+    }
+  });
+})();
+</script>
+</body>
+</html>

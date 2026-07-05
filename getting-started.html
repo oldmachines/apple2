@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Getting Started — Write your own Apple II programs · Apple II Academy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="logo"><span class="rainbow"><span class="r1">▮</span><span class="r2">▮</span><span class="r3">▮</span><span class="r4">▮</span><span class="r5">▮</span><span class="r6">▮</span></span> APPLE ][ ACADEMY</span>
+    <nav class="main">
+      <a href="index.html">Home</a>
+      <a href="lecture-01-history.html">Lectures</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="diagrams.html">Diagrams</a>
+      <a href="getting-started.html">Getting Started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="kicker">Hands on</p>
+  <h1>Getting Started: create your own programs</h1>
+  <p class="lede">Three stages, each one optional but each more powerful: run an Apple II in your
+  browser (2 minutes), write and save real programs in an emulator with disk images (15 minutes),
+  and set up a modern cross-development toolchain like today's retro developers use (an evening).</p>
+
+  <h2>Stage 1 — An Apple II in your browser (2 minutes)</h2>
+  <ol>
+    <li>Open <a href="https://www.scullinsteel.com/apple2/" rel="noopener">Apple ][js</a> (or its IIe sibling <a href="https://www.scullinsteel.com/apple//e" rel="noopener">Apple //jse</a>) — a faithful JavaScript emulator. No install, no sign-up.</li>
+    <li>You'll see the boot screen. If it sits at a spinning disk prompt, click the keyboard icon / press <kbd>Reset</kbd> per the page's toolbar, or just wait — with no disk it drops into BASIC with the <code>]</code> prompt.</li>
+    <li>Type your first program:</li>
+  </ol>
+  <pre class="screen"><code>]10 HOME
+]20 PRINT "I AM PROGRAMMING A COMPUTER FROM 1977"
+]30 FOR I = 1 TO 500 : NEXT
+]40 GOTO 10
+]RUN</code></pre>
+  <p><kbd>Ctrl</kbd>+<kbd>C</kbd> stops it. That's the whole loop: type, <code>RUN</code>, refine. Every exercise in this course can be done right here.</p>
+
+  <div class="note"><strong>NOTE:</strong> Real Apple II keyboards were uppercase-only, and Applesoft expects uppercase keywords. Browser emulators handle this for you (they upcase as you type). If you ever see <code>?SYNTAX ERROR</code> on a line that looks right, check for stray lowercase or a variable name containing a keyword (<code>TOTAL</code> contains <code>TO</code>).</div>
+
+  <h3>Other excellent emulators</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Emulator</th><th>Platform</th><th>Why choose it</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/AppleWin/AppleWin" rel="noopener">AppleWin</a></td><td>Windows (runs well under Wine)</td><td>The gold standard: full-featured, built-in debugger, drag-and-drop disk images. Best for serious development.</td></tr>
+      <tr><td><a href="https://www.virtualii.com/" rel="noopener">Virtual ][</a></td><td>macOS</td><td>Polished native Mac app, lovely UI, scriptable.</td></tr>
+      <tr><td><a href="https://paleotronic.com/software/microm8/" rel="noopener">microM8</a></td><td>Win/Mac/Linux</td><td>Easy cross-platform choice with modern conveniences.</td></tr>
+      <tr><td><a href="https://www.mamedev.org/" rel="noopener">MAME</a></td><td>Everywhere</td><td>Cycle-accurate Apple II drivers; heavier to configure.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>For Stages 2–3, install a desktop emulator — AppleWin if you can run it. You'll want disk images and a debugger.</p>
+
+  <h2>Stage 2 — Disks: writing programs you can keep (15 minutes)</h2>
+  <p>
+    An emulator without a disk forgets everything at power-off, like a real 1977 machine without
+    a Disk II. The fix is a <strong>disk image</strong>: a file on your PC (usually <code>.dsk</code>
+    or <code>.po</code>, 140KB) that the emulator treats as a floppy.
+  </p>
+  <ol>
+    <li>Download a <strong>DOS 3.3 system master</strong> image (search "DOS 3.3 system master dsk" — it's on the Internet Archive) or a blank ProDOS disk.</li>
+    <li>In your emulator, insert it in drive 1 and reboot: you'll get the familiar <code>]</code> prompt, but now with DOS loaded above BASIC.</li>
+    <li>Now these commands work:</li>
+  </ol>
+  <pre class="screen"><code>]10 PRINT "SAVED FOR POSTERITY"
+]SAVE FIRST
+]CATALOG
+
+DISK VOLUME 254
+
+ A 002 FIRST
+
+]LOAD FIRST
+]RUN</code></pre>
+  <p>
+    <code>INIT HELLO</code> on a blank disk formats it and makes it bootable. Everything you write
+    from now on can be saved, and the disk image file on your PC <em>is</em> your backup — commit
+    it to git if you like.
+  </p>
+
+  <div class="try"><strong>TRY IT:</strong> Save the guessing game from Lecture 05 and the reaction timer from exercise D2 onto your own disk, make the disk boot straight into a menu program named <code>HELLO</code> (DOS runs the file named in <code>INIT</code> at boot — <code>HELLO</code> by convention), and you've shipped your first software collection.</div>
+
+  <h2>Stage 3 — Cross-development: the modern retro workflow</h2>
+  <p>
+    Today's Apple II developers write code in VS Code, assemble it on their PC in milliseconds,
+    and auto-launch an emulator to test. Here's a minimal, battle-tested toolchain — all free:
+  </p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Tool</th><th>Job</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://cc65.github.io/" rel="noopener">cc65 suite</a> (<code>ca65</code>/<code>ld65</code>/<code>cl65</code>)</td><td>Cross-assembler (and C compiler!) targeting the 6502</td></tr>
+      <tr><td><a href="https://applecommander.github.io/" rel="noopener">AppleCommander</a></td><td>Puts files onto <code>.dsk</code> disk images from the command line (needs Java)</td></tr>
+      <tr><td>AppleWin / Virtual ][ / MAME</td><td>Runs the result</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Install (Linux / macOS)</h3>
+  <pre><code># cc65 — package managers have it:
+sudo apt install cc65          # Debian/Ubuntu
+brew install cc65              # macOS
+
+# AppleCommander — one jar file:
+#   download ac-*.jar from https://applecommander.github.io/
+#   and note its path; below we call it ac.jar</code></pre>
+  <p>On Windows, grab the cc65 snapshot zip from the cc65 site and add its <code>bin</code> to PATH.</p>
+
+  <h3>Your first cross-assembled program</h3>
+  <p>Create <code>flash.s</code> — it inverts the top-left corner forever until a key is pressed:</p>
+  <pre><code>; flash.s — assemble with ca65, run with BRUN FLASH
+        .org  $0300           ; classic free page-3 home
+
+KBD     = $C000               ; keyboard latch
+KBDSTRB = $C010               ; keyboard strobe
+SCREEN  = $0400               ; top-left of text page 1
+WAIT    = $FCA8               ; ROM delay routine
+
+start:  lda   SCREEN
+        eor   #$80            ; flip normal/inverse bit
+        sta   SCREEN
+        lda   #$80
+        jsr   WAIT            ; ~0.1s pause
+        lda   KBD
+        bpl   start           ; no key yet -> keep flashing
+        sta   KBDSTRB         ; ack the key
+        rts</code></pre>
+
+  <h3>Build it and disk it</h3>
+  <pre><code># 1. assemble + link to a raw binary
+cl65 -t none --start-addr 0x300 -o flash.bin flash.s
+
+# 2. get a blank DOS 3.3 disk image (140K) — AppleCommander makes one:
+java -jar ac.jar -dos140 work.dsk
+
+# 3. copy the binary onto it as a Binary file loading at $0300
+java -jar ac.jar -p work.dsk FLASH B 0x300 &lt; flash.bin
+
+# 4. check it landed
+java -jar ac.jar -l work.dsk</code></pre>
+  <p>Boot your emulator with a DOS system master in drive 1 and <code>work.dsk</code> in drive 2 (or copy the file onto a bootable disk), then:</p>
+  <pre class="screen"><code>]BRUN FLASH,D2</code></pre>
+  <p>The corner character flashes; any key stops it. You now have the complete loop: <strong>edit → assemble → image → run</strong>, each step scriptable. Put those four commands in a <code>Makefile</code> and iteration time drops to about a second.</p>
+  <pre><code># Makefile
+all: work.dsk
+flash.bin: flash.s
+	cl65 -t none --start-addr 0x300 -o $@ $&lt;
+work.dsk: flash.bin
+	java -jar ac.jar -dos140 $@
+	java -jar ac.jar -p $@ FLASH B 0x300 &lt; $&lt;
+run: work.dsk
+	applewin -d1 master.dsk -d2 work.dsk   # adjust to your emulator</code></pre>
+
+  <h3>Prefer BASIC? Cross-develop that too</h3>
+  <p>
+    You don't have to hand-type BASIC into the emulator. Most desktop emulators support
+    <strong>paste</strong>: write your program in any text editor, copy it, and paste at the
+    <code>]</code> prompt — the emulator "types" it for you. Keep your <code>.bas</code> sources in
+    git, paste to test, <code>SAVE</code> to disk image to distribute.
+  </p>
+
+  <h3>Level up from here</h3>
+  <ul>
+    <li><strong>Write C for the Apple II:</strong> the same cc65 suite compiles C — <code>cl65 -t apple2 hello.c</code> produces a runnable binary. Slower than assembly, vastly faster to write.</li>
+    <li><strong>Real assemblers with Apple lineage:</strong> <a href="https://github.com/apple2accumulator/merlin32" rel="noopener">Merlin32</a> keeps the syntax of the classic Merlin assembler used for much commercial Apple II software.</li>
+    <li><strong>Debugging:</strong> AppleWin's debugger (F7) gives breakpoints, memory watches, and a live disassembly — the tool 1980s developers dreamed of.</li>
+    <li><strong>Reading:</strong> <em>Beneath Apple DOS</em>, the <em>Apple II Reference Manual</em> ("the Red Book"), and Roger Wagner's <em>Assembly Lines</em> — all scanned and legally hosted at the Internet Archive.</li>
+    <li><strong>Community:</strong> the KansasFest conference, /r/apple2, and comp.sys.apple2 (still alive!) welcome newcomers building their first programs.</li>
+  </ul>
+
+  <h2>Suggested first projects</h2>
+  <ol>
+    <li><strong>A boot menu</strong> — a <code>HELLO</code> program that lists your disk's programs and runs the one you pick. (BASIC, one evening.)</li>
+    <li><strong>A drawing toy</strong> — move a lo-res cursor with I/J/K/M keys, paint with the space bar, cycle colors with C. (BASIC + direct keyboard reads.)</li>
+    <li><strong>A sound keyboard</strong> — map the top row of keys to eight pitches using assembly tone routines called from BASIC. (Hybrid, the Lecture 06 pattern.)</li>
+    <li><strong>A scroller</strong> — your name scrolling smoothly across the hi-res screen in assembly. (The rite of passage.)</li>
+  </ol>
+
+  <div class="note"><strong>WHERE TO GO NEXT:</strong> When your program outgrows page 3, assemble at $6000 (plenty of room below DOS), or learn the ProDOS system-file format. When it outgrows BASIC's speed, you already know the answer — it's in <a href="lecture-06-assembly.html">Lecture 06</a>.</div>
+</main>
+
+<footer class="site">
+  APPLE ][ ACADEMY — an educational site about the Apple II family of computers.<br>
+  Not affiliated with Apple Inc. Apple II is a trademark of Apple Inc.
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
