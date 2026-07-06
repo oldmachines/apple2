@@ -389,3 +389,17 @@ kbd {
   h1 { font-size: 1.5rem; }
   main { padding: 1.4rem 0.9rem 3rem; }
 }
+
+/* ---- Back-link to the oldmachines collection hub ---- */
+.main a.oldmachines-link{
+  color: var(--text-dim);
+  opacity: .72;
+  margin-left: .4rem;
+  padding-left: .9rem;
+  border-left: 1px solid var(--border);
+}
+.main a.oldmachines-link:hover{
+  color: var(--green);
+  opacity: 1;
+  text-decoration: none;
+}
