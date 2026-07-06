@@ -403,3 +403,16 @@ kbd {
   opacity: 1;
   text-decoration: none;
 }
+
+/* ---- Term palette (palette.js) theme mapping — Apple II green terminal ---- */
+:root{
+  --panel: var(--bg-panel);
+  --panel-2: var(--bg-panel-2);
+  --ground-2: var(--code-bg);
+  --line: var(--border);
+  --line-2: var(--border-bright);
+  --ink: var(--text);
+  --ink-2: var(--green-soft);
+  --muted: var(--text-dim);
+  --red: var(--green);
+}
